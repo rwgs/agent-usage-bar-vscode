@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import type { ExtensionConfiguration } from "../src/core/configuration";
 import { HISTORY_LEVELS, localDay, shiftDay, type DailyTotals } from "../src/history/history";
 import { buildMessageTooltip, buildTooltip, escapeHtml, TOOLTIP_COMMANDS } from "../src/ui/tooltip";
-import type { UsageSnapshot } from "../src/usage";
+import type { ChatContext, UsageSnapshot } from "../src/usage";
 import { isRecord } from "../src/validation";
 
 /**
@@ -73,6 +73,7 @@ function configure(overrides: Partial<ExtensionConfiguration> = {}): ExtensionCo
     antigravityLabel: "",
     refreshIntervalSeconds: 300,
     showHistory: true,
+    chatContext: "tooltip",
     claudeStatusLineFile: "",
     claudeUsageCacheFallback: true,
     codexSessionLogFallback: true,
@@ -87,6 +88,7 @@ function tooltip(
   overrides: Partial<ExtensionConfiguration> = {},
   age: string | null = null,
   history: DailyTotals | null = null,
+  context: ChatContext | null = null,
 ): string {
   return buildTooltip(
     "Claude Code usage",
@@ -97,8 +99,17 @@ function tooltip(
     age,
     now,
     history,
+    context,
   );
 }
+
+/** Codex records its window; Claude Code records only the tokens. */
+const codexChat: ChatContext = {
+  at: new Date("2026-08-01T09:58:00Z"),
+  tokens: 226_716,
+  windowTokens: 828_400,
+};
+const claudeChat: ChatContext = { ...codexChat, tokens: 60_758, windowTokens: null };
 
 /** Days are local, so the fixture is built from the clock the tooltip will read rather than pinned. */
 const today = localDay(now);
@@ -476,6 +487,53 @@ test("the strip is left out when there is nothing to draw or the setting is off"
   );
 });
 
+test("a chat's context is a share of its window where the agent records one, and tokens otherwise", () => {
+  const codex = tooltip({}, null, {}, null, null, codexChat);
+  expect(codex).toContain("Chat context");
+  expect(codex).toContain("27% <small>");
+  expect(codex).toContain("227K of 828K tokens");
+  expect(tooltip({}, null, { percentageMode: "remaining" }, null, null, codexChat)).toContain(
+    "73% <small>",
+  );
+
+  const claude = tooltip({}, null, {}, null, null, claudeChat);
+  expect(claude).toContain("61K <small>");
+  expect(claude).not.toMatch(/K of \d/);
+  // Only the usage window draws a bar: a chat with no recorded window gets none.
+  expect(claude.split("border-radius:4px;").length).toBeLessThan(
+    codex.split("border-radius:4px;").length,
+  );
+});
+
+test("the chat's context is shown even when the account could not be read", () => {
+  const message = (overrides: Partial<ExtensionConfiguration> = {}): string =>
+    buildMessageTooltip(
+      "Codex usage",
+      "agent-usage-bar-codex",
+      "The usage service answered 503.",
+      codexChat,
+      configure(overrides),
+    );
+  expect(message()).toContain("Chat context");
+  expect(message({ chatContext: "off" })).not.toContain("Chat context");
+  expect(buildMessageTooltip("Codex usage", "agent-usage-bar-codex", "x")).not.toContain(
+    "Chat context",
+  );
+});
+
+test("the chat's context is left out when there is none or a setting turns it off", () => {
+  expect(tooltip()).not.toContain("Chat context");
+  expect(tooltip({}, null, { chatContext: "off" }, null, null, codexChat)).not.toContain(
+    "Chat context",
+  );
+  expect(tooltip({}, null, { showHistory: false }, null, null, codexChat)).not.toContain(
+    "Chat context",
+  );
+  expect(tooltip({}, null, { chatContext: "statusBar" }, null, null, codexChat)).toContain(
+    "Chat context",
+  );
+});
+
 /** Codex counts a share of its own limit; Claude counts tokens and must never claim otherwise. */
 test("each provider's strip is labelled in the unit it was measured in", () => {
   const tokens: DailyTotals = { unit: "tokens", days: { [today]: 8_400_000 } };
@@ -499,6 +557,15 @@ test("every element and every attribute the tooltip writes survives the renderer
     tooltip({}, null, {}, "2h ago"),
     tooltip({}, null, {}, null, history),
     tooltip({}, null, { theme: "light" }, null, history),
+    tooltip({}, null, {}, null, null, codexChat),
+    tooltip({}, null, {}, null, null, claudeChat),
+    buildMessageTooltip(
+      "Codex usage",
+      "agent-usage-bar-codex",
+      "no reading",
+      codexChat,
+      configure(),
+    ),
     buildMessageTooltip("Codex usage", "agent-usage-bar-codex", "no reading yet"),
   ].join("");
 

@@ -28,9 +28,11 @@ import {
   statusLinePath,
   type FallbackOptions,
 } from "./providers/claude/claude-fallback";
+import { readClaudeContext } from "./providers/claude/claude-context";
 import { scanClaudeHistory } from "./providers/claude/claude-history";
 import { claudeDirectory, claudeSessionsPath, claudeStateFile } from "./providers/claude/claude";
 import { CodexAppServer, INSTALL_REMEDY, launchCodex } from "./providers/codex/codex-appserver";
+import { readCodexContext } from "./providers/codex/codex-context";
 import { scanCodexHistory } from "./providers/codex/codex-history";
 import { readCodexSessionLog } from "./providers/codex/codex-session-log";
 import { codexDirectory, codexSessionsPath } from "./providers/codex/codex";
@@ -47,8 +49,8 @@ import { isRecord } from "./validation";
 function display(provider: ProviderId): ProviderDisplay {
   const item = createStatusBarItem(provider);
   return {
-    render: (view, configuration, history) =>
-      renderStatusBarItem(item, provider, view, configuration, history),
+    render: (view, configuration, history, context) =>
+      renderStatusBarItem(item, provider, view, configuration, history, context),
     loading: (configuration) => showLoading(item, provider, configuration),
     hide: () => hideStatusBarItem(item),
     dispose: () => item.dispose(),
@@ -109,16 +111,32 @@ const codexFallback: FallbackPort = {
   watcher: { start: () => {}, stop: () => {}, dispose: () => {} },
 };
 
+/** The longest a long run of transcript writes holds back the chat context. */
+const CONTEXT_MAX_WAIT_MS = 15_000;
+
+/** This window's folders on this machine; a remote window's chats are recorded on the remote host. */
+function localFolders(): string[] {
+  return (vscode.workspace.workspaceFolders ?? [])
+    .filter((folder) => folder.uri.scheme === "file")
+    .map((folder) => folder.uri.fsPath);
+}
+
 function providers(onCodexPush: () => void): ProviderPort[] {
+  // A first chat can create the transcript directory, so its appearing counts as a write. The
+  // chat context is read again during a long run of writes rather than only after it.
   const claudeWatcher = new FileWatcher({
     directory: claudeSessionsPath(),
     fileSuffix: ".jsonl",
     recursive: true,
+    reportReattach: true,
+    maxWaitMs: CONTEXT_MAX_WAIT_MS,
   });
   const codexWatcher = new FileWatcher({
     directory: codexSessionsPath(),
     fileSuffix: ".jsonl",
     recursive: true,
+    reportReattach: true,
+    maxWaitMs: CONTEXT_MAX_WAIT_MS,
   });
   // A conversation in use is written to its log, not its database, so every file is watched. The
   // wrapper filters out the empty files a history scan leaves behind.
@@ -143,6 +161,7 @@ function providers(onCodexPush: () => void): ProviderPort[] {
         ),
       watcher: claudeWatcher,
       fallback: claudeFallback,
+      context: (wanted) => readClaudeContext(localFolders(), undefined, wanted),
     },
     {
       id: "codex",
@@ -159,6 +178,7 @@ function providers(onCodexPush: () => void): ProviderPort[] {
         ),
       watcher: codexWatcher,
       fallback: codexFallback,
+      context: (wanted) => readCodexContext(localFolders(), undefined, wanted),
       stop: () => codexAppServer?.stop(),
       dispose: () => codexAppServer?.dispose(),
     },
@@ -205,6 +225,7 @@ export function activate(context: vscode.ExtensionContext): void {
     history,
     { dispose: () => antigravityScans.dispose() },
     vscode.window.onDidChangeActiveColorTheme(() => usageBar.handleConfigurationChange()),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => usageBar.readContexts()),
     vscode.commands.registerCommand("agentUsageBar.refresh", () =>
       usageBar.refresh({ showLoading: true, force: true }),
     ),

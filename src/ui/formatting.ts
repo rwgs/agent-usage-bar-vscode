@@ -1,5 +1,5 @@
 import type { ExtensionConfiguration, PercentageMode } from "../core/configuration";
-import type { UsageSnapshot, UsageWindow, WindowKind } from "../usage";
+import type { ChatContext, UsageSnapshot, UsageWindow, WindowKind } from "../usage";
 import { onPace } from "./pace";
 
 export type Severity = "normal" | "warning" | "error";
@@ -71,6 +71,28 @@ export function formatAge(fetchedAt: Date, staleAfterMs: number, now = new Date(
   }
   const hours = Math.floor(minutes / 60);
   return hours < 24 ? `${hours}h ago` : `${Math.floor(hours / 24)}d ago`;
+}
+
+export function formatCount(value: number): string {
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(1)}M`;
+  }
+  return value >= 1_000 ? `${Math.round(value / 1_000)}K` : `${Math.round(value)}`;
+}
+
+/** The share of its window a chat's context fills, or null where the window is not recorded. */
+export function contextPercent(context: ChatContext): number | null {
+  return context.windowTokens ? Math.min(100, (context.tokens / context.windowTokens) * 100) : null;
+}
+
+/** The status item's context: the share of the window where it is known, otherwise the tokens. */
+export function formatContext(context: ChatContext, percentageMode: PercentageMode): string {
+  const percent = contextPercent(context);
+  if (percent === null) {
+    return `ctx ${formatCount(context.tokens)}`;
+  }
+  const suffix = percentageMode === "remaining" ? " left" : "";
+  return `ctx ${formatPercent(percent, percentageMode)}${suffix}`;
 }
 
 function formatWindow(

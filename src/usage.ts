@@ -45,6 +45,19 @@ export interface UsageSnapshot {
   account?: string | null;
 }
 
+/**
+ * How full the context of the newest chat in this window's folders was at its latest request, as
+ * the agent recorded it in its transcript. It belongs to one chat on this machine, not the account.
+ */
+export interface ChatContext {
+  /** When the agent recorded it. */
+  at: Date;
+  /** Tokens sent with the latest request, which is what the chat's context held then. */
+  tokens: number;
+  /** The context window, where the agent records it; Claude Code does not. */
+  windowTokens: number | null;
+}
+
 /** A new snapshot or the reason it is unavailable. Failures retain the last good snapshot. */
 export type ProviderResult =
   | { status: "ok"; snapshot: UsageSnapshot }

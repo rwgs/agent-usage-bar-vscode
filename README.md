@@ -24,6 +24,7 @@ One status bar item per provider, each with its own monochrome glyph:
 | `5h 58% left (2h 15m)` | The same reading with `percentageMode` set to `remaining`. |
 | `~5h 0%` | The window reset since this reading; `0%` is assumed, not read, and no color is raised on it. |
 | `$(history) 5h 42% (2h 15m)` | The reading is more than ten minutes old. |
+| `5h 42% (2h 15m) · ctx 27%` | With `agentUsageBar.chatContext` set to `statusBar`, how full the newest chat's context is; see [Chat context](#chat-context). |
 | `--` | No reading yet. The tooltip says why. |
 
 By default, the item turns yellow when usage reaches the warning threshold and red at the error threshold. Set `agentUsageBar.warnWhen` to `overPace` to show yellow only when the warning threshold is reached ahead of schedule—for example, 80% used before 80% of the window has passed. The red threshold always applies. Colors use the percentage **used**, regardless of the selected display mode. The item also turns red when a provider reports that the account is stopped by a spend limit or hard rate limit, even when the percentage is low; the tooltip states the reason.
@@ -63,6 +64,20 @@ Each provider is measured in the unit it records, and the units are never compar
 | Antigravity | Input and output tokens of that day's model calls, which is relative activity only, like Claude Code's. A conversation is counted once it has been quiet for a minute, so today's bar trails a conversation in progress. |
 
 A day from before the first scan is drawn like an unused one. That matters for Claude Code, which deletes its transcripts after `cleanupPeriodDays` (thirty days by default): the oldest cells may stay empty however much work they held. Once a day has been counted it is kept, so the strip fills in from there. Nothing is drawn when no day in view has activity.
+
+## Chat context
+
+Below the windows, the tooltip shows how full the context of the newest Claude Code or Codex chat in this window's folders was at its latest request. Set `agentUsageBar.chatContext` to `statusBar` to show it after the usage in the status bar as well, or to `off` to leave it out. It is shown even while the account's usage cannot be read.
+
+It is taken from the transcript the agent writes for the chat, without asking any service. It is read again a few seconds after the agent's writes settle, and every 15 seconds while the agent keeps writing, so it follows a long turn as it runs.
+
+| Provider | What is shown |
+| --- | --- |
+| Codex | The share of the context window used, such as `27%`, with the tokens of the latest request and the size of the window. Codex records both beside every token count. |
+| Claude Code | The tokens of the latest request, such as `61K`. Claude Code records them, cached tokens included, but not the size of the window, which depends on the model and on settings the transcript does not name, so no share is given. After a compaction, the tokens it left are shown until the next reply. |
+| Antigravity | Nothing. Its conversations are not opened by this extension. |
+
+Neither agent tells another extension which chat is on screen, so "newest" is the chat whose transcript recorded a request most recently, among chats in one of this window's folders or a folder inside one. With one chat open, that is the one shown. With two chats open in the same folder, it follows whichever replied last. A chat that has recorded no request for an hour is taken to be over and is no longer shown; it returns with the chat's next reply. A session of the agent's command line counts as a chat too, including one started in a subfolder. Subagents are left out, including the sessions Codex starts to review a chat's commands. A Codex session's log is compressed once the session ends, and only logs still in use are read. A remote window shows nothing here, because its chats are recorded on the remote host.
 
 ## One reading for every window
 
@@ -137,6 +152,7 @@ Run **Agent Usage Bar: Open settings**, or click any status bar item and pick **
 | `agentUsageBar.claude.usageCacheFallback` | `true` | While the Claude usage service fails, show the reading Claude Code saved; see [When the usage service fails](#when-the-usage-service-fails). |
 | `agentUsageBar.claude.statusLineFile` | `""` | A file a Claude Code status line script writes the limits to; empty is off. |
 | `agentUsageBar.codex.sessionLogFallback` | `true` | While Codex cannot be read, show the limits it last recorded in its session logs; see [When Codex cannot be read](#when-codex-cannot-be-read). |
+| `agentUsageBar.chatContext` | `tooltip` | Where to show how full the newest chat's context is: `off`, `tooltip`, or `statusBar`; see [Chat context](#chat-context). |
 
 In `compact` mode, the item normally shows the shortest window. If a longer window triggers a warning or error color, it is shown instead so the highlighted state has a visible cause. A warning suppressed by `overPace` does not make the item switch windows.
 
@@ -338,14 +354,21 @@ Only the terminal CLI runs status line commands. The Claude Code extension for V
 
 The extension watches `~/.codex/sessions` and `~/.claude/projects` for the fact that a `.jsonl` file changed, and `~/.gemini/antigravity/conversations` for the fact that any file in it changed. After the writes settle, that change requests a usage refresh. Antigravity's conversation files are never opened by this extension itself; see [Antigravity conversations](#antigravity-conversations) for what its hub is asked.
 
-**The Claude Code and Codex transcripts are also read, for the daily activity strip, and Codex's for the status item while Codex cannot be read.** They contain your prompts and your code, so what is taken out of them is worth stating exactly. Each line is parsed as JSON and one of two things is kept for the strip:
+**The Claude Code and Codex transcripts are also read, for the daily activity strip and the chat context, and Codex's for the status item while Codex cannot be read.** They contain your prompts and your code, so what is taken out of them is worth stating exactly. Each line is parsed as JSON and one of two things is kept for the strip:
 
 | Provider | What is taken |
 | --- | --- |
 | Codex | The timestamp and `used_percent` of the weekly window that Codex records beside every token count. |
 | Claude Code | The timestamp, the message id, and the input, output, and cache-creation token counts of an assistant message. |
 
-Nothing else is read out of a parsed line, and no message, prompt, file path, or file content is kept, stored, logged, or shown. The daily totals that result are numbers per calendar day, and they are the only thing derived from a transcript that outlives the scan. Setting `agentUsageBar.showHistory` to `false` stops the extension from opening these files at all, for the status item too; the watching described above continues, because that is what keeps the live reading current. What the status item takes from Codex's logs is described under [When Codex cannot be read](#when-codex-cannot-be-read), and `agentUsageBar.codex.sessionLogFallback` set to `false` stops only that.
+For the [chat context](#chat-context), only the last megabyte of the newest transcripts of this window's folders is read, or the last sixteen when the last one holds no record, and only this is taken:
+
+| Provider | What is taken |
+| --- | --- |
+| Codex | From the first line of a log, the folder its session ran in, to match it against this window's folders, and whether a subagent started it. From a token count, its timestamp, the input tokens of the latest request, and the context window. |
+| Claude Code | The timestamp and the input, cache-creation, and cache-read token counts of an assistant message, and the timestamp and remaining tokens of a compaction, with the folder each was written in, to match it against this window's folders. Lines a subagent wrote are skipped. |
+
+Nothing else is read out of a parsed line, and no message, prompt, file path, or file content is kept, stored, logged, or shown. The daily totals that result are numbers per calendar day, and they are the only thing derived from a transcript that outlives the scan; the chat context is held in memory only. Setting `agentUsageBar.showHistory` to `false` stops the extension from opening these files at all, for the status item and the chat context too; the watching described above continues, because that is what keeps the live reading current. What the status item takes from Codex's logs is described under [When Codex cannot be read](#when-codex-cannot-be-read), and `agentUsageBar.codex.sessionLogFallback` set to `false` stops only that. Likewise, `agentUsageBar.chatContext` set to `off` stops only the chat context.
 
 A first scan reads every transcript once. Later scans read only files modified since the last one, which is normally the session currently being written, and no scan runs within two minutes of another window's.
 

@@ -5,6 +5,7 @@ import { SharedUsageState, type SharedStore } from "../src/core/shared-state";
 import { UsageBar, type FallbackPort, type ProviderPort } from "../src/core/usage-bar";
 import {
   MAX_RETRY_WAIT_MS,
+  type ChatContext,
   type ProviderId,
   type ProviderResult,
   type ProviderView,
@@ -33,6 +34,7 @@ const SETTINGS: ExtensionConfiguration = {
   antigravityLabel: "",
   refreshIntervalSeconds: 300,
   showHistory: true,
+  chatContext: "tooltip",
   claudeStatusLineFile: "",
   claudeUsageCacheFallback: true,
   codexSessionLogFallback: true,
@@ -110,18 +112,29 @@ interface WindowOptions {
   settings?: Partial<ExtensionConfiguration>;
   /** Given to the first provider. */
   fallback?: FallbackPort;
+  /** Given to the first provider. */
+  context?: (wanted: () => boolean) => Promise<ChatContext | null>;
 }
 
-function tracked(id: ProviderId, fallback?: FallbackPort) {
+function tracked(
+  id: ProviderId,
+  fallback?: FallbackPort,
+  context?: (wanted: () => boolean) => Promise<ChatContext | null>,
+) {
   let answer: () => Promise<ProviderResult> = () => Promise.resolve(ok(5));
-  let watching: (() => void) | null = null;
+  let watching: ((settled?: boolean) => void) | null = null;
   const painted: ProviderView[] = [];
+  /** The chat context handed to each render. */
+  const contexts: (ChatContext | null)[] = [];
   const counts = { read: 0, hidden: 0, disposed: 0, stopped: 0 };
 
   const port: ProviderPort = {
     id,
     display: {
-      render: (view) => void painted.push(view),
+      render: (view, _configuration, _history, chat) => {
+        painted.push(view);
+        contexts.push(chat);
+      },
       loading: () => void painted.push({ snapshot: null, message: LOADING }),
       hide: () => void (counts.hidden += 1),
       dispose: () => void (counts.disposed += 1),
@@ -138,24 +151,30 @@ function tracked(id: ProviderId, fallback?: FallbackPort) {
 
     stop: () => void (counts.stopped += 1),
     ...(fallback ? { fallback } : {}),
+    ...(context ? { context } : {}),
   };
 
   return {
     port,
     counts,
     painted,
+    contexts,
     last: (): ProviderView | undefined => painted.at(-1),
     answers: (next: () => Promise<ProviderResult>) => void (answer = next),
     agentRan: () => watching?.(),
+    /** A report made while the agent is still writing; see `WatchTarget`. */
+    agentWriting: () => watching?.(false),
   };
 }
 
 function open(
   reads: ReadCoordinator,
-  { providers = ["claude"], settings = {}, fallback }: WindowOptions,
+  { providers = ["claude"], settings = {}, fallback, context }: WindowOptions,
 ) {
   let current = { ...SETTINGS, ...settings };
-  const tracking = providers.map((id, index) => tracked(id, index === 0 ? fallback : undefined));
+  const tracking = providers.map((id, index) =>
+    index === 0 ? tracked(id, fallback, context) : tracked(id),
+  );
   const first = tracking[0];
   if (!first) {
     throw new Error("a window with no providers is not a window");
@@ -855,4 +874,133 @@ test("a change to a fallback setting reads the disk again but asks no provider",
   expect(window.of("codex").counts.read).toBe(codexReads);
   expect(disk.counts.read).toBe(diskReads + 1);
   expect(window.last()?.snapshot?.windows[0]?.usedPercent).toBe(33);
+});
+
+function chatAt(tokens: number): ChatContext {
+  return { at: new Date(), tokens, windowTokens: null };
+}
+
+test("the chat's context is read when the window opens and again whenever the agent writes", async () => {
+  let tokens = 0;
+  const window = profile().window({ context: () => Promise.resolve(chatAt((tokens += 1_000))) });
+  window.bar.start();
+  await flush();
+  expect(window.contexts.at(-1)?.tokens).toBe(1_000);
+
+  window.agentRan();
+  await flush();
+
+  expect(window.contexts.at(-1)?.tokens).toBe(2_000);
+  window.bar.dispose();
+});
+
+test("a chat that records no request for an hour is no longer shown", async () => {
+  const window = profile().window({ context: () => Promise.resolve(chatAt(1_000)) });
+  window.bar.start();
+  await flush();
+
+  await vi.advanceTimersByTimeAsync(60 * 60_000 - TICK_MS);
+  expect(window.contexts.at(-1)?.tokens).toBe(1_000);
+
+  await vi.advanceTimersByTimeAsync(2 * TICK_MS);
+  expect(window.contexts.at(-1)).toBeNull();
+  window.bar.dispose();
+});
+
+test("turning the context off drops it without a read, and turning it on reads it again", async () => {
+  let reads = 0;
+  const window = profile().window({
+    context: () => Promise.resolve(chatAt((reads += 1) * 1_000)),
+  });
+  window.bar.start();
+  await flush();
+
+  window.configure({ chatContext: "off" });
+  await flush();
+  expect(window.contexts.at(-1)).toBeNull();
+  window.configure({ chatContext: "tooltip", showHistory: false });
+  await flush();
+  expect(reads).toBe(1);
+
+  window.configure({ showHistory: true });
+  await flush();
+  expect(reads).toBe(2);
+  expect(window.contexts.at(-1)?.tokens).toBe(2_000);
+  window.bar.dispose();
+});
+
+test("a context read that finishes after the setting is turned off is not shown", async () => {
+  let finish: (context: ChatContext) => void = () => {};
+  const window = profile().window({
+    context: () => new Promise((resolve) => (finish = resolve)),
+  });
+  window.bar.start();
+  await flush();
+
+  window.configure({ chatContext: "off" });
+  finish(chatAt(5_000));
+  await flush();
+
+  expect(window.contexts.every((context) => context === null)).toBe(true);
+  window.bar.dispose();
+});
+
+test("while the agent is still writing, the chat's context is read but the account is not", async () => {
+  let tokens = 0;
+  const window = profile().window({ context: () => Promise.resolve(chatAt((tokens += 1_000))) });
+  window.bar.start();
+  await flush();
+  // Past the minimum interval, so a settled write would read the account again.
+  await vi.advanceTimersByTimeAsync(61_000);
+  const reads = window.counts.read;
+
+  window.agentWriting();
+  await flush();
+  expect(window.counts.read).toBe(reads);
+  expect(window.contexts.at(-1)?.tokens).toBe(2_000);
+
+  window.agentRan();
+  await flush();
+  expect(window.counts.read).toBe(reads + 1);
+  window.bar.dispose();
+});
+
+test("a provider turned back on reads its chat's context again", async () => {
+  let reads = 0;
+  const window = profile().window({
+    context: () => Promise.resolve(chatAt((reads += 1) * 1_000)),
+  });
+  window.bar.start();
+  await flush();
+
+  window.configure({ claudeEnabled: false });
+  await flush();
+  window.configure({ claudeEnabled: true });
+  await flush();
+
+  expect(reads).toBe(2);
+  expect(window.contexts.at(-1)?.tokens).toBe(2_000);
+  window.bar.dispose();
+});
+
+test("a context read is told to stop opening transcripts once a newer one starts", async () => {
+  const asked: (() => boolean)[] = [];
+  const window = profile().window({
+    context: (wanted) => {
+      asked.push(wanted);
+      return Promise.resolve(null);
+    },
+  });
+  window.bar.start();
+  await flush();
+  expect(asked[0]?.()).toBe(true);
+
+  window.agentWriting();
+  await flush();
+
+  expect(asked[0]?.()).toBe(false);
+  expect(asked[1]?.()).toBe(true);
+  window.configure({ chatContext: "off" });
+  expect(asked[1]?.()).toBe(false);
+  window.bar.dispose();
 });
