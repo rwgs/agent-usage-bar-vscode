@@ -78,6 +78,7 @@ The layout follows one rule: **testable modules do not import anything that requ
 | `transcripts.ts` | node | Walking a transcript tree and handing out its lines. |
 | `claude.ts`, `codex.ts`, `antigravity.ts` | node | Resolving provider-specific paths. |
 | `claude-history.ts`, `codex-history.ts` | node | Taking one provider's daily totals out of its transcripts. |
+| `claude-context.ts`, `codex-context.ts` | node | Taking the context of the newest chat in this window's folders out of one provider's transcripts. |
 | `history-service.ts` | — | Deciding when a scan runs and how far back it reaches. |
 | `history-store.ts` | — | Serializing and validating stored daily totals. |
 | `history.ts` | — | Day arithmetic, daily aggregation, and the drawn strip. |

@@ -1,8 +1,21 @@
 import * as vscode from "vscode";
 import { providerLabel, type ExtensionConfiguration } from "../core/configuration";
 import type { DailyTotals } from "../history/history";
-import { PROVIDER_NAMES, STALE_AFTER_MS, type ProviderId, type ProviderView } from "../usage";
-import { buildStatusText, formatAge, onlyScope, pickSeverity, type Severity } from "./formatting";
+import {
+  PROVIDER_NAMES,
+  STALE_AFTER_MS,
+  type ChatContext,
+  type ProviderId,
+  type ProviderView,
+} from "../usage";
+import {
+  buildStatusText,
+  formatAge,
+  formatContext,
+  onlyScope,
+  pickSeverity,
+  type Severity,
+} from "./formatting";
 import { buildMessageTooltip, buildTooltip } from "./tooltip";
 
 /**
@@ -73,15 +86,28 @@ export function renderStatusBarItem(
   view: ProviderView,
   configuration: ExtensionConfiguration,
   history: DailyTotals | null = null,
+  context: ChatContext | null = null,
   now = new Date(),
 ): void {
   const { hoverIcon } = PROVIDERS[provider];
   const mark = prefix(provider, configuration);
   const { snapshot } = view;
+  // The chat's context is local, so it is shown whether or not the account could be read. It goes
+  // after the age mark, which belongs to the usage reading, not to the chat.
+  const chat =
+    context && configuration.chatContext === "statusBar" && configuration.showHistory
+      ? ` · ${formatContext(context, configuration.percentageMode)}`
+      : "";
   if (!snapshot) {
     draw(item, {
-      text: `${mark} --`,
-      tooltip: buildMessageTooltip(title(provider), hoverIcon, view.message ?? "No reading yet."),
+      text: `${mark} --${chat}`,
+      tooltip: buildMessageTooltip(
+        title(provider),
+        hoverIcon,
+        view.message ?? "No reading yet.",
+        context,
+        configuration,
+      ),
       background: undefined,
     });
     return;
@@ -93,7 +119,7 @@ export function renderStatusBarItem(
   // The chosen group alone decides the item's text and color; the tooltip still shows every group.
   const shown = group ? onlyScope(snapshot, group) : snapshot;
   draw(item, {
-    text: `${mark} ${blocked}${buildStatusText(shown, configuration, now)}${age ? " $(history)" : ""}`,
+    text: `${mark} ${blocked}${buildStatusText(shown, configuration, now)}${age ? " $(history)" : ""}${chat}`,
     tooltip: buildTooltip(
       title(provider),
       hoverIcon,
@@ -103,6 +129,7 @@ export function renderStatusBarItem(
       age,
       now,
       history,
+      context,
     ),
     background: BACKGROUNDS[pickSeverity(shown, configuration, now)],
   });

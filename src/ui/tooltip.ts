@@ -1,4 +1,8 @@
-import type { ExtensionConfiguration, ThemeKind } from "../core/configuration";
+import {
+  chatContextWanted,
+  type ExtensionConfiguration,
+  type ThemeKind,
+} from "../core/configuration";
 import {
   dayStart,
   HISTORY_DAYS,
@@ -7,8 +11,10 @@ import {
   type DailyTotals,
   type HistoryStrip,
 } from "../history/history";
-import type { SnapshotSource, UsageSnapshot, WindowKind } from "../usage";
+import type { ChatContext, SnapshotSource, UsageSnapshot, WindowKind } from "../usage";
 import {
+  contextPercent,
+  formatCount,
   formatMoment,
   formatPercent,
   formatPlan,
@@ -302,13 +308,6 @@ function heatRow(strip: HistoryStrip, theme: ThemeKind): string {
   return strip.days.map((day) => heatDay(day.level, theme)).join("");
 }
 
-function formatCount(value: number): string {
-  if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(1)}M`;
-  }
-  return value >= 1_000 ? `${Math.round(value / 1_000)}K` : `${Math.round(value)}`;
-}
-
 /**
  * Codex days are account percentages. Claude and Antigravity days are token counts, which are
  * scaled against the busiest day, not against a limit.
@@ -334,6 +333,29 @@ function historyBlock(
     STEP,
     glyphRow(heatRow(strip, configuration.theme)),
     detailRow(escapeHtml(formatDay(first.day, configuration.locale)), "today"),
+  );
+}
+
+/**
+ * The newest chat's context, drawn as a bar only where the agent records the window's size. It is
+ * never colored by severity: a full context is compacted, not refused.
+ */
+function contextBlock(context: ChatContext, configuration: ExtensionConfiguration): string {
+  const percent = contextPercent(context);
+  const asOf = escapeHtml(`as of ${formatDate(context.at, configuration.locale)}`);
+  if (percent === null || context.windowTokens === null) {
+    const title = `${INDENT}${dim("Chat context")}${INDENT}${formatCount(context.tokens)} <small>${dim("tokens")}</small>`;
+    return section(title, detailRow("", asOf));
+  }
+  const label = configuration.percentageMode === "remaining" ? "remaining" : "used";
+  const title = `${INDENT}${dim("Chat context")}${INDENT}${formatPercent(percent, configuration.percentageMode)} <small>${dim(label)}</small>`;
+  return section(
+    title,
+    barRow(bar(percent, "normal", null)),
+    detailRow(
+      `${formatCount(context.tokens)} of ${formatCount(context.windowTokens)} tokens`,
+      asOf,
+    ),
   );
 }
 
@@ -484,6 +506,7 @@ export function buildTooltip(
   age: string | null,
   now = new Date(),
   history: DailyTotals | null = null,
+  context: ChatContext | null = null,
 ): string {
   const plan = snapshot.plan
     ? ` ${dim(`· ${wrapped(formatPlan(snapshot.plan), title.length + 5)}`)}`
@@ -509,6 +532,9 @@ export function buildTooltip(
       blocks.push(AIR);
     }
     blocks.push(windowBlock(window, configuration, snapshot.fetchedAt));
+  }
+  if (context && chatContextWanted(configuration)) {
+    blocks.push(AIR, contextBlock(context, configuration));
   }
   const activity =
     history && configuration.showHistory ? historyBlock(history, configuration, now) : "";
@@ -539,7 +565,18 @@ export function buildTooltip(
   return tooltip(...blocks);
 }
 
-export function buildMessageTooltip(title: string, icon: string, message: string): string {
+/** A tooltip with no reading: a message, and the chat's context where there is one to show. */
+export function buildMessageTooltip(
+  title: string,
+  icon: string,
+  message: string,
+  context: ChatContext | null = null,
+  configuration: ExtensionConfiguration | null = null,
+): string {
+  const chat =
+    context && configuration && chatContextWanted(configuration)
+      ? [AIR, contextBlock(context, configuration)]
+      : [];
   return tooltip(
     EDGE,
     lines(`$(${icon}) <b>${escapeHtml(title)}</b>`),
@@ -548,6 +585,7 @@ export function buildMessageTooltip(title: string, icon: string, message: string
     GAP,
     STEP,
     lines(dim(wrapped(message))),
+    ...chat,
     PAD,
     actionsBlock(),
     EDGE,

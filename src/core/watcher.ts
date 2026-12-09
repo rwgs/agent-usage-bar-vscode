@@ -19,13 +19,19 @@ export interface WatchTarget {
   recursive: boolean;
   /** Report a change when the watch attaches after a retry, for a file written as its directory appears. */
   reportReattach?: boolean;
+  /**
+   * While writes keep coming closer together than the debounce, also report this often, as not yet
+   * settled, so a reader that wants the latest state need not wait for the writes to stop.
+   */
+  maxWaitMs?: number;
 }
 
 export class FileWatcher {
   private watcher: FSWatcher | null = null;
   private retryTimer: NodeJS.Timeout | null = null;
   private debounceTimer: NodeJS.Timeout | null = null;
-  private onChange: (() => void) | null = null;
+  private waitTimer: NodeJS.Timeout | null = null;
+  private onChange: ((settled: boolean) => void) | null = null;
   private retryDelayMs: number;
   private retried = false;
 
@@ -38,7 +44,7 @@ export class FileWatcher {
     this.retryDelayMs = baseRetryDelayMs;
   }
 
-  start(onChange: () => void): void {
+  start(onChange: (settled: boolean) => void): void {
     this.stop();
     this.retryDelayMs = this.baseRetryDelayMs;
     this.retried = false;
@@ -51,6 +57,7 @@ export class FileWatcher {
     this.closeWatcher();
     this.retryTimer = clearTimer(this.retryTimer);
     this.debounceTimer = clearTimer(this.debounceTimer);
+    this.waitTimer = clearTimer(this.waitTimer);
   }
 
   dispose(): void {
@@ -92,8 +99,16 @@ export class FileWatcher {
     this.debounceTimer = clearTimer(this.debounceTimer);
     this.debounceTimer = setTimeout(() => {
       this.debounceTimer = null;
-      this.onChange?.();
+      this.waitTimer = clearTimer(this.waitTimer);
+      this.onChange?.(true);
     }, this.debounceMs);
+    const { maxWaitMs } = this.target;
+    if (maxWaitMs !== undefined && !this.waitTimer) {
+      this.waitTimer = setTimeout(() => {
+        this.waitTimer = null;
+        this.onChange?.(false);
+      }, maxWaitMs);
+    }
   }
 
   private scheduleRetry(): void {

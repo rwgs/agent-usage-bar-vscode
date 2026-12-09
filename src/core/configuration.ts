@@ -7,6 +7,8 @@ import { PROVIDER_IDS, type ProviderId } from "../usage";
 export type DisplayMode = "compact" | "full";
 export type PercentageMode = "used" | "remaining";
 export type WarnWhen = "threshold" | "overPace";
+/** Where the newest chat's context is shown; see `chatContextWanted`. */
+export type ChatContextMode = "off" | "tooltip" | "statusBar";
 /** Not a setting. The history strip's hue is hard-coded per theme; see `tooltip.ts`. */
 export type ThemeKind = "light" | "dark";
 
@@ -28,6 +30,7 @@ export interface ExtensionConfiguration {
   antigravityStatusBarGroup: string;
   refreshIntervalSeconds: number;
   showHistory: boolean;
+  chatContext: ChatContextMode;
   /** As the user typed it; `claude-fallback.ts` resolves it to a path. Empty is off. */
   claudeStatusLineFile: string;
   claudeUsageCacheFallback: boolean;
@@ -128,6 +131,7 @@ export function resolveConfiguration(
       MAX_REFRESH_INTERVAL_SECONDS,
     ),
     showHistory: read("showHistory", true),
+    chatContext: read<ChatContextMode>("chatContext", "tooltip"),
     claudeStatusLineFile: text(read("claude.statusLineFile", "")),
     claudeUsageCacheFallback: read("claude.usageCacheFallback", true),
     codexSessionLogFallback: read("codex.sessionLogFallback", true),
@@ -148,6 +152,7 @@ const PRESENTATION_KEYS = [
   "antigravityLabel",
   "antigravityStatusBarGroup",
   "showHistory",
+  "chatContext",
   "theme",
 ] as const satisfies readonly (keyof ExtensionConfiguration)[];
 
@@ -176,6 +181,11 @@ export function configurationEffect(
     return "refresh";
   }
   return PRESENTATION_KEYS.some((key) => previous[key] !== next[key]) ? "redraw" : "none";
+}
+
+/** Turning the history strip off keeps every transcript closed, so it turns this off too. */
+export function chatContextWanted(configuration: ExtensionConfiguration): boolean {
+  return configuration.chatContext !== "off" && configuration.showHistory;
 }
 
 /** A change here needs the disk read again and its watchers restarted, but no provider request. */

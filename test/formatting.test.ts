@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import type { ExtensionConfiguration } from "../src/core/configuration";
 import {
   buildStatusText,
+  formatContext,
   formatMoment,
   formatPlan,
   formatRemaining,
@@ -41,6 +42,7 @@ function configure(overrides: Partial<ExtensionConfiguration> = {}): ExtensionCo
     antigravityStatusBarGroup: "",
     refreshIntervalSeconds: 300,
     showHistory: true,
+    chatContext: "tooltip",
     claudeStatusLineFile: "",
     claudeUsageCacheFallback: true,
     codexSessionLogFallback: true,
@@ -218,6 +220,14 @@ test("a spent scope beside a whole window of its kind is still shown as a percen
   const windows = [...snapshot.windows, { ...scoped.windows[2]!, usedPercent: 100 }];
 
   expect(buildStatusText({ ...scoped, windows }, configure(), now)).toBe("7d Fable 100% (2d 5h)");
+});
+
+test("a chat's context is a share of its window where one is recorded, and tokens otherwise", () => {
+  const chat = { at: now, tokens: 226_716, windowTokens: 828_400 };
+  expect(formatContext(chat, "used")).toBe("ctx 27%");
+  expect(formatContext(chat, "remaining")).toBe("ctx 73% left");
+  expect(formatContext({ ...chat, windowTokens: null }, "remaining")).toBe("ctx 227K");
+  expect(formatContext({ ...chat, tokens: 900_000 }, "used")).toBe("ctx 100%");
 });
 
 test("formats reset countdown boundaries", () => {
