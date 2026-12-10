@@ -4,12 +4,14 @@ import {
   cappedRetryAt,
   mergeView,
   shownSnapshot,
+  type ChatContext,
   type ProviderId,
   type ProviderResult,
   type ProviderView,
   type UsageSnapshot,
 } from "../usage";
 import {
+  chatContextWanted,
   configurationEffect,
   fallbackChanged,
   providerEnabled,
@@ -21,6 +23,8 @@ import type { SharedEntry } from "./shared-state";
 const TICK_INTERVAL_MS = 5_000;
 /** How long an unused provider process is kept before it is stopped; see `stopIfIdle`. */
 const IDLE_STOP_MS = 10 * 60_000;
+/** A chat that records no request for this long is taken to be over; see `paint`. */
+const CONTEXT_MAX_AGE_MS = 60 * 60_000;
 const HOLD_JITTER_MS = 2_000;
 /**
  * A refusal that states no wait is retried after a minute, then after twice the previous wait. The
@@ -34,6 +38,7 @@ export interface ProviderDisplay {
     view: ProviderView,
     configuration: ExtensionConfiguration,
     history: DailyTotals | null,
+    context: ChatContext | null,
   ): void;
   loading(configuration: ExtensionConfiguration): void;
   hide(): void;
@@ -41,7 +46,8 @@ export interface ProviderDisplay {
 }
 
 export interface ProviderWatcher {
-  start(onChange: () => void): void;
+  /** `settled` is false for a report made while writes are still coming; see `WatchTarget`. */
+  start(onChange: (settled?: boolean) => void): void;
   stop(): void;
   dispose(): void;
 }
@@ -69,6 +75,13 @@ export interface ProviderPort {
   read: () => Promise<ProviderResult>;
   watcher: ProviderWatcher;
   fallback?: FallbackPort;
+  /**
+   * The context of the newest chat in this window's folders, read from the agent's own transcript.
+   * Each window reads it for itself, since each has its own folders, and it needs no request.
+   * `wanted` is asked before each transcript is opened, so a read stops once it is superseded or
+   * its settings are turned off.
+   */
+  context?: (wanted: () => boolean) => Promise<ChatContext | null>;
   stop?: () => void;
   dispose?: () => void;
 }
@@ -98,6 +111,9 @@ interface ProviderState {
   fromDisk: UsageSnapshot | null;
   /** Counts disk reads, so one that finishes after a newer read or a settings change is dropped. */
   diskTurn: number;
+  context: ChatContext | null;
+  /** Counts context reads, for the same reason as `diskTurn`. */
+  contextTurn: number;
 }
 
 interface Provider extends ProviderPort {
@@ -128,6 +144,8 @@ export class UsageBar {
         history: null,
         fromDisk: null,
         diskTurn: 0,
+        context: null,
+        contextTurn: 0,
       },
     }));
     this.configuration = readConfiguration();
@@ -141,6 +159,7 @@ export class UsageBar {
     this.applyConfiguration();
     this.tickTimer = setInterval(() => this.tick(), TICK_INTERVAL_MS);
     void this.refresh({ showLoading: true });
+    this.readContexts();
   }
 
   dispose(): void {
@@ -203,6 +222,13 @@ export class UsageBar {
     }
   }
 
+  /** Reads every provider's chat context again, as when the window's folders change. */
+  readContexts(): void {
+    for (const provider of this.providers) {
+      void this.readContext(provider);
+    }
+  }
+
   handleConfigurationChange(): void {
     const previous = this.configuration;
     this.configuration = this.readConfiguration();
@@ -213,6 +239,13 @@ export class UsageBar {
     }
     if (disk) {
       this.reloadDisk();
+    }
+    // A provider turned back on reads its context again, as one turned off has dropped it.
+    if (
+      effect === "refresh" ||
+      chatContextWanted(previous) !== chatContextWanted(this.configuration)
+    ) {
+      this.readContexts();
     }
     switch (effect) {
       case "refresh":
@@ -391,7 +424,8 @@ export class UsageBar {
 
   /**
    * Rate-limit text is overlaid at render time so it disappears with the hold. The absolute retry
-   * time remains stable across redraws.
+   * time remains stable across redraws. An old chat context is left out here too, so the tick drops
+   * it as it ages.
    */
   private paint(provider: Provider): void {
     if (this.hidden(provider)) {
@@ -399,7 +433,7 @@ export class UsageBar {
       return;
     }
     const view = this.withDisk(provider, provider.state.view ?? { snapshot: null, message: null });
-    const { hold } = provider.state;
+    const { hold, context } = provider.state;
     const held = hold && hold.until.getTime() > Date.now();
     provider.display.render(
       held
@@ -411,6 +445,7 @@ export class UsageBar {
         : view,
       this.configuration,
       provider.state.history,
+      context && Date.now() - context.at.getTime() <= CONTEXT_MAX_AGE_MS ? context : null,
     );
   }
 
@@ -446,6 +481,8 @@ export class UsageBar {
     provider.state.view = null;
     provider.state.fromDisk = null;
     provider.state.diskTurn += 1;
+    provider.state.context = null;
+    provider.state.contextTurn += 1;
     provider.state.adoptedAt = 0;
     provider.state.usedAt = null;
     provider.display.hide();
@@ -512,13 +549,43 @@ export class UsageBar {
     return snapshot === view.snapshot ? view : { ...view, snapshot };
   }
 
+  /** Replaces the chat context with what the transcripts hold now, or drops it when it is not wanted. */
+  private async readContext(provider: Provider): Promise<void> {
+    const turn = ++provider.state.contextTurn;
+    const { context } = provider;
+    const wanted =
+      context !== undefined &&
+      !this.disposed &&
+      this.enabled(provider) &&
+      chatContextWanted(this.configuration);
+    const current = (): boolean => turn === provider.state.contextTurn && !this.disposed;
+    const reading = wanted ? await context(current).catch(() => null) : null;
+    if (
+      turn !== provider.state.contextTurn ||
+      this.disposed ||
+      reading === provider.state.context
+    ) {
+      return;
+    }
+    provider.state.context = reading;
+    if (provider.state.view && this.enabled(provider)) {
+      this.paint(provider);
+    }
+  }
+
   private applyConfiguration(): void {
     for (const provider of this.providers) {
       provider.watcher.stop();
       provider.fallback?.watcher.stop();
       if (this.enabled(provider)) {
         provider.fallback?.watcher.start(() => void this.readDisk(provider));
-        provider.watcher.start(() => {
+        provider.watcher.start((settled) => {
+          // A transcript write is also the only way the chat's context changes.
+          void this.readContext(provider);
+          // While writes are still coming, only the context is read; see `WatchTarget`.
+          if (settled === false) {
+            return;
+          }
           void this.refresh({ only: provider.id });
           // The write that triggers a usage refresh also changes that day's history total.
           this.onActivity(provider.id);

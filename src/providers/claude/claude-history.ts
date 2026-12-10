@@ -12,7 +12,7 @@ import { claudeSessionsPath } from "./claude";
 const MARKER = '"usage"';
 
 /** Claude Code writes local notices, such as a limit being reached, under this model name. */
-const SYNTHETIC_MODEL = "<synthetic>";
+export const SYNTHETIC_MODEL = "<synthetic>";
 
 export interface ClaudeUsageRecord {
   at: number;

@@ -1,8 +1,20 @@
 import * as vscode from "vscode";
 import { providerLabel, type ExtensionConfiguration } from "../core/configuration";
 import type { DailyTotals } from "../history/history";
-import { PROVIDER_NAMES, STALE_AFTER_MS, type ProviderId, type ProviderView } from "../usage";
-import { buildStatusText, formatAge, pickSeverity, type Severity } from "./formatting";
+import {
+  PROVIDER_NAMES,
+  STALE_AFTER_MS,
+  type ChatContext,
+  type ProviderId,
+  type ProviderView,
+} from "../usage";
+import {
+  buildStatusText,
+  formatAge,
+  formatContext,
+  pickSeverity,
+  type Severity,
+} from "./formatting";
 import { buildMessageTooltip, buildTooltip } from "./tooltip";
 
 /**
@@ -73,15 +85,28 @@ export function renderStatusBarItem(
   view: ProviderView,
   configuration: ExtensionConfiguration,
   history: DailyTotals | null = null,
+  context: ChatContext | null = null,
   now = new Date(),
 ): void {
   const { hoverIcon } = PROVIDERS[provider];
   const mark = prefix(provider, configuration);
   const { snapshot } = view;
+  // The chat's context is local, so it is shown whether or not the account could be read. It goes
+  // after the age mark, which belongs to the usage reading, not to the chat.
+  const chat =
+    context && configuration.chatContext === "statusBar" && configuration.showHistory
+      ? ` · ${formatContext(context, configuration.percentageMode)}`
+      : "";
   if (!snapshot) {
     draw(item, {
-      text: `${mark} --`,
-      tooltip: buildMessageTooltip(title(provider), hoverIcon, view.message ?? "No reading yet."),
+      text: `${mark} --${chat}`,
+      tooltip: buildMessageTooltip(
+        title(provider),
+        hoverIcon,
+        view.message ?? "No reading yet.",
+        context,
+        configuration,
+      ),
       background: undefined,
     });
     return;
@@ -90,7 +115,7 @@ export function renderStatusBarItem(
   // A literal codicon, never the provider's own text, so that text cannot alter the item.
   const blocked = snapshot.blocked ? "$(error) " : "";
   draw(item, {
-    text: `${mark} ${blocked}${buildStatusText(snapshot, configuration, now)}${age ? " $(history)" : ""}`,
+    text: `${mark} ${blocked}${buildStatusText(snapshot, configuration, now)}${age ? " $(history)" : ""}${chat}`,
     tooltip: buildTooltip(
       title(provider),
       hoverIcon,
@@ -100,6 +125,7 @@ export function renderStatusBarItem(
       age,
       now,
       history,
+      context,
     ),
     background: BACKGROUNDS[pickSeverity(snapshot, configuration, now)],
   });

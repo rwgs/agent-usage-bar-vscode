@@ -27,6 +27,7 @@ const SETTINGS: ExtensionConfiguration = {
   antigravityLabel: "",
   refreshIntervalSeconds: 300,
   showHistory: true,
+  chatContext: "tooltip",
   claudeStatusLineFile: "",
   claudeUsageCacheFallback: true,
   codexSessionLogFallback: true,

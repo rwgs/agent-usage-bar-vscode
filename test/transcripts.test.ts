@@ -3,7 +3,12 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { forEachTranscriptLine } from "../src/history/transcripts";
+import {
+  forEachTranscriptLine,
+  inFolders,
+  lastInFile,
+  latestInFiles,
+} from "../src/history/transcripts";
 
 /**
  * Real files, because the cases that matter are where the stream cuts the text: a transcript is
@@ -74,4 +79,74 @@ test("a file last written before the scan's start is not opened", async () => {
   await fs.writeFile(path.join(root, "fresh.jsonl"), '{"new":1}\n', "utf8");
 
   expect(await lines(2_000)).toEqual(['{"new":1}']);
+});
+
+function numbered(line: string): number | null {
+  const match = /^\{"n":(\d+)\}$/.exec(line);
+  return match ? Number(match[1]) : null;
+}
+
+test("the last accepted line is found in the file's end, and a line cut there is not trusted", async () => {
+  const file = path.join(root, "session.jsonl");
+  await fs.writeFile(file, '{"n":1}\n{"n":2}\n{"skip":true}\n', "utf8");
+  expect(await lastInFile(file, numbered)).toBe(2);
+
+  // The last 8 bytes are `{"n":9}` and a line feed, cut from a line the reader refuses whole.
+  await fs.writeFile(file, '{"n":1}\nxx{"n":9}\n', "utf8");
+  expect(await lastInFile(file, numbered, { tailBytes: 8 })).toBe(1);
+});
+
+test("a match behind the end read is looked for once further back, but no further", async () => {
+  const file = path.join(root, "session.jsonl");
+  const filler = JSON.stringify({ text: "x".repeat(5_000) });
+  await fs.writeFile(file, `{"n":1}\n{"n":7}\n${filler}\n${filler}\n`, "utf8");
+
+  expect(await lastInFile(file, numbered, { tailBytes: 1_000 })).toBe(7);
+  expect(await lastInFile(file, numbered, { tailBytes: 1_000, maxTailBytes: 8_000 })).toBeNull();
+});
+
+test("a file is not read once the read is no longer wanted", async () => {
+  const file = path.join(root, "session.jsonl");
+  await fs.writeFile(file, '{"n":1}\n', "utf8");
+  let asked = 0;
+
+  expect(await lastInFile(file, numbered, { wanted: () => (asked += 1) > 1 })).toBeNull();
+  expect(asked).toBe(1);
+});
+
+test("a folder holds its subfolders, but not a sibling, its parent, or a path elsewhere", () => {
+  const folder = path.join(root, "work", "my_app");
+  expect(inFolders([folder], folder)).toBe(true);
+  expect(inFolders([folder], path.join(folder, "src", "ui"))).toBe(true);
+  expect(inFolders([folder], path.join(root, "work", "my-app"))).toBe(false);
+  expect(inFolders([folder], path.join(root, "work", "my_app2"))).toBe(false);
+  expect(inFolders([folder], path.join(root, "work"))).toBe(false);
+  expect(inFolders([path.join(root, "other"), folder], path.join(folder, "src"))).toBe(true);
+  expect(inFolders([], folder)).toBe(false);
+});
+
+test("the latest record wins over the newest file, and older files are not read", async () => {
+  const at = (iso: string): Date => new Date(iso);
+  const files = ["old", "written-late", "newest"].map((name) => path.join(root, name));
+  await Promise.all(files.map((file) => fs.writeFile(file, "", "utf8")));
+  const [old = "", late = "", newest = ""] = files;
+  // `newest` was written last but holds an earlier record than `written-late`.
+  await fs.utimes(old, at("2025-01-01T08:00:00Z"), at("2025-01-01T08:00:00Z"));
+  await fs.utimes(late, at("2025-01-01T11:00:00Z"), at("2025-01-01T11:00:00Z"));
+  await fs.utimes(newest, at("2025-01-01T12:00:00Z"), at("2025-01-01T12:00:00Z"));
+  const records: Record<string, Date> = {
+    [old]: at("2025-01-01T07:00:00Z"),
+    [late]: at("2025-01-01T10:00:00Z"),
+    [newest]: at("2025-01-01T09:00:00Z"),
+  };
+  const read: string[] = [];
+
+  const latest = await latestInFiles([...files, path.join(root, "gone")], (file) => {
+    read.push(file);
+    const recorded = records[file];
+    return Promise.resolve(recorded ? { at: recorded } : null);
+  });
+
+  expect(latest?.at).toEqual(at("2025-01-01T10:00:00Z"));
+  expect(read).toEqual([newest, late]);
 });

@@ -99,3 +99,28 @@ test("a directory that does not exist yet is picked up once the agent creates it
     // Write slower than debounce so polling cannot continuously postpone the report it awaits.
   }, DEBOUNCE_MS * 2);
 });
+
+/**
+ * The debounce is far longer than the burst, so however the platform batches or delays its events,
+ * the wait comes due first; the timing of each event is not part of what is checked.
+ */
+test("a burst longer than the wait is also reported while it lasts, as not yet settled", async () => {
+  await fs.mkdir(path.join(root, "project"), { recursive: true });
+  const reports: boolean[] = [];
+  const watcher = new FileWatcher(
+    { directory: root, fileSuffix: ".jsonl", recursive: true, maxWaitMs: 150 },
+    2_000,
+    RETRY_MS,
+  );
+  opened.push(watcher);
+  watcher.start((settled) => void reports.push(settled));
+
+  for (let write = 0; write < 30; write++) {
+    writeFileSync(path.join(root, "project", "a.jsonl"), `{"n":${write}}`, "utf8");
+    // oxlint-disable-next-line no-await-in-loop -- the writes must be spread over time
+    await sleep(20);
+  }
+  await delivered(() => expect(reports).toContain(false));
+
+  await delivered(() => expect(reports.at(-1)).toBe(true));
+});
