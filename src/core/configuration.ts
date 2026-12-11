@@ -24,6 +24,8 @@ export interface ExtensionConfiguration {
   codexLabel: string;
   claudeLabel: string;
   antigravityLabel: string;
+  /** An Antigravity model group, as the tooltip names it; the status bar shows only it. Empty is all. */
+  antigravityStatusBarGroup: string;
   refreshIntervalSeconds: number;
   showHistory: boolean;
   /** As the user typed it; `claude-fallback.ts` resolves it to a path. Empty is off. */
@@ -118,6 +120,7 @@ export function resolveConfiguration(
     codexLabel: label(read("codex.label", "")),
     claudeLabel: label(read("claude.label", "")),
     antigravityLabel: label(read("antigravity.label", "")),
+    antigravityStatusBarGroup: text(read("antigravity.statusBarGroup", "")),
     refreshIntervalSeconds: bounded(
       read("refreshIntervalSeconds", DEFAULT_REFRESH_INTERVAL_SECONDS),
       DEFAULT_REFRESH_INTERVAL_SECONDS,
@@ -143,6 +146,7 @@ const PRESENTATION_KEYS = [
   "claudeLabel",
   "codexLabel",
   "antigravityLabel",
+  "antigravityStatusBarGroup",
   "showHistory",
   "theme",
 ] as const satisfies readonly (keyof ExtensionConfiguration)[];

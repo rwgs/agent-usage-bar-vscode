@@ -5,6 +5,7 @@ import {
   formatMoment,
   formatPlan,
   formatRemaining,
+  onlyScope,
   pickSeverity,
 } from "../src/ui/formatting";
 import type { UsageSnapshot } from "../src/usage";
@@ -37,6 +38,7 @@ function configure(overrides: Partial<ExtensionConfiguration> = {}): ExtensionCo
     claudeLabel: "",
     codexLabel: "",
     antigravityLabel: "",
+    antigravityStatusBarGroup: "",
     refreshIntervalSeconds: 300,
     showHistory: true,
     claudeStatusLineFile: "",
@@ -117,6 +119,21 @@ test("a second scope of such a kind still waits until it is loud", () => {
 });
 
 const [gemini, claudeAndGpt, ...weeklyGroups] = grouped.windows;
+
+test("a chosen group alone is shown, without its name, and alone decides the color", () => {
+  const chosen = onlyScope(grouped, "gemini");
+  expect(buildStatusText(chosen, configure({ displayMode: "full" }), now)).toBe(
+    "5h 30% (3h 12m) · 7d 9% (2d 5h)",
+  );
+  // Claude and GPT at 51% would warn; with Gemini chosen it no longer colors the item.
+  expect(pickSeverity(grouped, configure({ warningThreshold: 50 }), now)).toBe("warning");
+  expect(pickSeverity(chosen, configure({ warningThreshold: 50 }), now)).toBe("normal");
+  expect(buildStatusText(chosen, configure({ warningThreshold: 50 }), now)).toBe("5h 30% (3h 12m)");
+});
+
+test("a group name no window carries keeps every group", () => {
+  expect(onlyScope(grouped, "Gemini Pro")).toBe(grouped);
+});
 
 test("groups that all stand equal are shown once, without a name", () => {
   const unused: UsageSnapshot = {

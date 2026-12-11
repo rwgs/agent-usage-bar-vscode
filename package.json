@@ -275,10 +275,16 @@
           "order": 13,
           "markdownDescription": "Replace the Antigravity mark in the status bar with your own text. Leave empty for the icon. A codicon reference such as `$(rocket)` also works."
         },
-        "agentUsageBar.locale": {
+        "agentUsageBar.antigravity.statusBarGroup": {
           "type": "string",
           "default": "",
           "order": 14,
+          "markdownDescription": "Show only this Antigravity model group in the status bar, such as `Gemini`. The tooltip still lists every group, and the other groups no longer color the item. Leave empty to show every group. A name no group carries shows every group."
+        },
+        "agentUsageBar.locale": {
+          "type": "string",
+          "default": "",
+          "order": 15,
           "examples": [
             "en-GB",
             "de-DE",
@@ -291,21 +297,21 @@
           "default": 300,
           "minimum": 60,
           "maximum": 3600,
-          "order": 15,
+          "order": 16,
           "description": "How often to re-read usage in the background, so this mainly covers usage spent on other machines or in other clients. Local agent activity also triggers a refresh, and no automatic read happens less than a minute after the last one."
         },
         "agentUsageBar.claude.usageCacheFallback": {
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "order": 16,
+          "order": 17,
           "markdownDescription": "While the Claude usage service fails or refuses, show the last usage reading Claude Code itself saved in `~/.claude.json`, with its age. Only that entry and the signed-in account's id are read from the file. Claude Code saves it when its own usage view is opened, so it is often days old. Set it in your user settings; a workspace cannot set it. See [When the usage service fails](https://github.com/ragentis/agent-usage-bar-vscode#when-the-usage-service-fails)."
         },
         "agentUsageBar.claude.statusLineFile": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "order": 17,
+          "order": 18,
           "examples": [
             "~/.claude/agent-usage-bar/rate-limits.json"
           ],
@@ -315,7 +321,7 @@
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "order": 18,
+          "order": 19,
           "markdownDescription": "While Codex cannot be asked for your limits, show the latest limits Codex itself recorded in its session logs under `~/.codex/sessions`, with their age. Only logs for the account Codex last reported are used, and only the recorded percentages, window lengths, reset times, and times are taken. Off while `#agentUsageBar.showHistory#` is off, which keeps every transcript closed. Set it in your user settings; a workspace cannot set it. See [When Codex cannot be read](https://github.com/ragentis/agent-usage-bar-vscode#when-codex-cannot-be-read)."
         }
       }

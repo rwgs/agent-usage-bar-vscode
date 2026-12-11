@@ -132,6 +132,7 @@ Run **Agent Usage Bar: Open settings**, or click any status bar item and pick **
 | `agentUsageBar.claude.label` | `""` | Text to show instead of the Claude mark. |
 | `agentUsageBar.codex.label` | `""` | Text to show instead of the Codex mark. |
 | `agentUsageBar.antigravity.label` | `""` | Text to show instead of the Antigravity mark. |
+| `agentUsageBar.antigravity.statusBarGroup` | `""` | Show only this model group, such as `Gemini`, in the status bar, without its name; the tooltip still lists every group. Empty shows every group. |
 | `agentUsageBar.locale` | `""` | Language tag for dates and times; empty follows VS Code. |
 | `agentUsageBar.refreshIntervalSeconds` | `300` | Background refresh interval, clamped to 30–3600. |
 | `agentUsageBar.claude.usageCacheFallback` | `true` | While the Claude usage service fails, show the reading Claude Code saved; see [When the usage service fails](#when-the-usage-service-fails). |

@@ -21,6 +21,23 @@ export function resolveWindows(snapshot: UsageSnapshot, now = new Date()): Resol
   );
 }
 
+/**
+ * Keeps only the windows of the named scope, case ignored, for the status bar; the tooltip still
+ * lists every scope. The kept windows lose their name because the user chose that scope. A name no
+ * window carries, such as after the agent renames its groups, keeps every window, so the item never
+ * goes blank.
+ */
+export function onlyScope(snapshot: UsageSnapshot, name: string): UsageSnapshot {
+  const wanted = name.toLowerCase();
+  const windows: UsageWindow[] = [];
+  for (const window of snapshot.windows) {
+    if (window.label?.toLowerCase() === wanted) {
+      windows.push({ ...window, label: null });
+    }
+  }
+  return windows.length === 0 ? snapshot : { ...snapshot, windows };
+}
+
 export function formatPercent(usedPercent: number, mode: PercentageMode): string {
   return `${Math.round(mode === "remaining" ? 100 - usedPercent : usedPercent)}%`;
 }

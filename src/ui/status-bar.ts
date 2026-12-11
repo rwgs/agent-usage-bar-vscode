@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { providerLabel, type ExtensionConfiguration } from "../core/configuration";
 import type { DailyTotals } from "../history/history";
 import { PROVIDER_NAMES, STALE_AFTER_MS, type ProviderId, type ProviderView } from "../usage";
-import { buildStatusText, formatAge, pickSeverity, type Severity } from "./formatting";
+import { buildStatusText, formatAge, onlyScope, pickSeverity, type Severity } from "./formatting";
 import { buildMessageTooltip, buildTooltip } from "./tooltip";
 
 /**
@@ -89,8 +89,11 @@ export function renderStatusBarItem(
   const age = formatAge(snapshot.fetchedAt, STALE_AFTER_MS, now);
   // A literal codicon, never the provider's own text, so that text cannot alter the item.
   const blocked = snapshot.blocked ? "$(error) " : "";
+  const group = provider === "antigravity" ? configuration.antigravityStatusBarGroup : "";
+  // The chosen group alone decides the item's text and color; the tooltip still shows every group.
+  const shown = group ? onlyScope(snapshot, group) : snapshot;
   draw(item, {
-    text: `${mark} ${blocked}${buildStatusText(snapshot, configuration, now)}${age ? " $(history)" : ""}`,
+    text: `${mark} ${blocked}${buildStatusText(shown, configuration, now)}${age ? " $(history)" : ""}`,
     tooltip: buildTooltip(
       title(provider),
       hoverIcon,
@@ -101,7 +104,7 @@ export function renderStatusBarItem(
       now,
       history,
     ),
-    background: BACKGROUNDS[pickSeverity(snapshot, configuration, now)],
+    background: BACKGROUNDS[pickSeverity(shown, configuration, now)],
   });
 }
 

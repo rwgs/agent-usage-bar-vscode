@@ -71,6 +71,7 @@ function configure(overrides: Partial<ExtensionConfiguration> = {}): ExtensionCo
     claudeLabel: "",
     codexLabel: "",
     antigravityLabel: "",
+    antigravityStatusBarGroup: "",
     refreshIntervalSeconds: 300,
     showHistory: true,
     claudeStatusLineFile: "",
