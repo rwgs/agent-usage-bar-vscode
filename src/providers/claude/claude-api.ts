@@ -314,7 +314,8 @@ async function readProfile(
   expiresAt: number | null,
   state: UsageRequestState,
 ): Promise<Profile | null> {
-  if (state.profile?.expiresAt === expiresAt) {
+  // Without an expiry two sign-ins look alike, and one must not be shown the other's email.
+  if (expiresAt !== null && state.profile?.expiresAt === expiresAt) {
     return state.profile;
   }
   try {
