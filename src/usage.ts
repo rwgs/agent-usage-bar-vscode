@@ -43,6 +43,8 @@ export interface UsageSnapshot {
   source: SnapshotSource;
   /** The account the reading belongs to, where the provider names it; a log is matched against it. */
   account?: string | null;
+  /** The email the agent is signed in with, for display only. Readings from disk carry none. */
+  email?: string | null;
 }
 
 /**

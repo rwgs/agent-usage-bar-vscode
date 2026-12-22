@@ -35,6 +35,7 @@ const snapshot: UsageSnapshot = {
   fetchedAt: new Date("2026-08-01T10:00:00Z"),
   source: "claude-account-api",
   account: null,
+  email: "someone@example.com",
 };
 
 test("a published reading survives the round trip through storage", async () => {
@@ -312,6 +313,7 @@ test("a v1 entry written by another window reads back as the reading it names", 
         source: "claude-account-api",
         // An entry written before readings named their account reads back without one.
         account: null,
+        email: null,
       },
     },
   });

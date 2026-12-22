@@ -28,6 +28,7 @@ const ALLOWED_TAGS = new Set([
   "h6",
   "p",
   "a",
+  "abbr",
   "table",
   "tr",
   "td",
@@ -560,6 +561,7 @@ test("every element and every attribute the tooltip writes survives the renderer
     tooltip({}, null, { theme: "light" }, null, history),
     tooltip({}, null, {}, null, null, codexChat),
     tooltip({}, null, {}, null, null, claudeChat),
+    tooltip({ email: "someone@example.com" }),
     buildMessageTooltip(
       "Codex usage",
       "agent-usage-bar-codex",
@@ -576,7 +578,9 @@ test("every element and every attribute the tooltip writes survives the renderer
   const attributes = [...text.matchAll(/<([a-z0-9]+) ([a-z-]+)=/g)].map(
     ([, tag, attribute]) => `${tag} ${attribute}`,
   );
-  expect(new Set(attributes)).toEqual(new Set(["span style", "a href", "table width", "td align"]));
+  expect(new Set(attributes)).toEqual(
+    new Set(["span style", "a href", "table width", "td align", "abbr title"]),
+  );
   const styles = [...text.matchAll(/<span style="([^"]*)"/g)].map(([, style]) => style);
   expect(styles.length).toBeGreaterThan(0);
   for (const style of styles) {
@@ -964,6 +968,22 @@ test("a Codex reading names Codex as where it came from", () => {
 
 test("an Antigravity reading names Antigravity as where it came from", () => {
   expect(tooltip({ source: "antigravity-hub" })).toContain("From Antigravity account · as of ");
+});
+
+test("the signed-in email shows only on hovering the account it belongs to", () => {
+  const text = tooltip({ email: "someone@example.com" });
+
+  expect(text).toContain('<abbr title="someone@example.com">From Claude account</abbr> · as of ');
+  expect(text.split("someone@example.com")).toHaveLength(2);
+  expect(tooltip()).not.toContain("<abbr");
+});
+
+test("an email is provider text and cannot leave its attribute", () => {
+  const email = '"><b>$(x)</b>[y](command:z)';
+  const text = tooltip({ email });
+
+  expect(text).toContain(`<abbr title="${escapeHtml(email)}">`);
+  expect(text).not.toContain(email);
 });
 
 test("a tooltip with no reading still says whose it is and offers a way back", () => {

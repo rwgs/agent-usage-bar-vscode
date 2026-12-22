@@ -15,8 +15,12 @@ const RATE_LIMITS = {
   },
 };
 
+const ACCOUNT = { result: { account: { type: "chatgpt", email: "someone@example.com" } } };
+
 class FakeCodex implements CodexProcess {
   readonly written: string[] = [];
+  /** What `account/read` is answered with, without a test having to ask for it. */
+  account: Record<string, unknown> = ACCOUNT;
   killed = 0;
   drainedStderr = false;
   encoding: string | null = null;
@@ -28,6 +32,10 @@ class FakeCodex implements CodexProcess {
     write: (chunk: string, callback?: (error?: Error | null) => void): void => {
       this.written.push(chunk);
       callback?.(this.writeError);
+      const last = this.requests.at(-1);
+      if (last?.method === "account/read") {
+        this.says(`${JSON.stringify({ jsonrpc: "2.0", id: last.id, ...this.account })}\n`);
+      }
     },
   };
 
@@ -142,6 +150,45 @@ test("a reply split across two chunks is read as the one message it is", async (
   codex.answers(RATE_LIMITS, 40);
 
   await expect(reading).resolves.toMatchObject({ status: "ok" });
+});
+
+test("the email is asked once per process, since a sign-in is loaded only when one starts", async () => {
+  const world = harness();
+  const first = world.app.readUsage();
+  const codex = world.latest();
+  await handshake(codex);
+  codex.answers(RATE_LIMITS);
+  await expect(first).resolves.toMatchObject({ snapshot: { email: "someone@example.com" } });
+
+  const second = world.app.readUsage();
+  await flush();
+  codex.answers(RATE_LIMITS);
+  await expect(second).resolves.toMatchObject({ snapshot: { email: "someone@example.com" } });
+  expect(codex.requests.filter(({ method }) => method === "account/read")).toHaveLength(1);
+
+  world.app.stop();
+  const third = world.app.readUsage();
+  const next = world.latest();
+  next.account = { result: { account: { type: "chatgpt", email: "other@example.com" } } };
+  await handshake(next);
+  next.answers(RATE_LIMITS);
+  await expect(third).resolves.toMatchObject({ snapshot: { email: "other@example.com" } });
+});
+
+test.each([
+  ["an error", { error: { message: "unknown method" } }],
+  ["an API key sign-in", { result: { account: { type: "apiKey" } } }],
+  ["no account", { result: { account: null } }],
+])("%s in place of the email leaves the reading whole", async (_name, account) => {
+  const world = harness();
+  const reading = world.app.readUsage();
+  const codex = world.latest();
+  codex.account = account;
+  await handshake(codex);
+  codex.answers(RATE_LIMITS);
+
+  await expect(reading).resolves.toMatchObject({ status: "ok", snapshot: { email: null } });
+  expect(codex.killed).toBe(0);
 });
 
 test("two messages arriving in one chunk are both read", async () => {

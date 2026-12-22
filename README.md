@@ -29,7 +29,7 @@ One status bar item per provider, each with its own monochrome glyph:
 
 By default, the item turns yellow when usage reaches the warning threshold and red at the error threshold. Set `agentUsageBar.warnWhen` to `overPace` to show yellow only when the warning threshold is reached ahead of schedule—for example, 80% used before 80% of the window has passed. The red threshold always applies. Colors use the percentage **used**, regardless of the selected display mode. The item also turns red when a provider reports that the account is stopped by a spend limit or hard rate limit, even when the percentage is low; the tooltip states the reason.
 
-Hover to see the plan name, a themed progress bar for each window, exact reset times, pace, any credit balance, Codex reset credits and Claude limit resets with the date the soonest one expires, and the last refresh error. The bars use the same warning and error thresholds as the status item. The tooltip also links to refresh and settings. Click any status item to toggle a provider, refresh usage, or open settings.
+Hover to see the plan name, a themed progress bar for each window, exact reset times, pace, any credit balance, Codex reset credits and Claude limit resets with the date the soonest one expires, and the last refresh error. The bars use the same warning and error thresholds as the status item. The tooltip also links to refresh and settings. Its last line names where the reading came from; rest the pointer on _From Claude account_, or the same for another agent, to see the email that agent is signed in with. Click any status item to toggle a provider, refresh usage, or open settings.
 
 ## Pace
 
@@ -196,7 +196,7 @@ Account usage cannot be calculated reliably from activity on one machine, so the
 
 ### Codex
 
-The extension starts `codex app-server` and requests usage over JSON-RPC through stdin and stdout. Codex manages and refreshes its own credentials, so this extension never reads or handles a Codex token. `~/.codex/auth.json` remains outside the boundary, and `npm run audit:bundle` fails if that path appears in the shipped bundle. If the CLI cannot be found or is signed out, the status item reports that state, beneath the limits Codex last recorded on this machine when there are any.
+The extension starts `codex app-server` and requests usage over JSON-RPC through stdin and stdout. Once per app server it also asks which account is signed in, and takes only the email out of the answer. Codex manages and refreshes its own credentials, so this extension never reads or handles a Codex token. `~/.codex/auth.json` remains outside the boundary, and `npm run audit:bundle` fails if that path appears in the shipped bundle. If the CLI cannot be found or is signed out, the status item reports that state, beneath the limits Codex last recorded on this machine when there are any.
 
 #### When Codex cannot be read
 
@@ -212,7 +212,7 @@ If the Codex CLI cannot be started, is signed out, or does not answer, the item 
 
 For each reading, the extension starts the Antigravity CLI as `agy --hub`, asks it for the account's limits over HTTP on the loopback address, and stops it again. Antigravity manages and refreshes its own Google sign-in, so this extension never reads or handles a Google token, and it makes no request to a Google service itself.
 
-The hub is started on a free local port with an access token generated for that one start. Antigravity's own extension runs a hub per VS Code window in the same way; this extension does not look for those or read their tokens. It asks its own hub three questions: the quota summary, the plan name, and, only when no limits came back, whether the CLI is signed in. The answer carrying the plan name also names the account holder; only the plan name is taken out of it.
+The hub is started on a free local port with an access token generated for that one start. Antigravity's own extension runs a hub per VS Code window in the same way; this extension does not look for those or read their tokens. It asks its own hub three questions: the quota summary, the plan name and email, and, only when no limits came back, whether the CLI is signed in. The answer carrying the plan name and email also names the account holder; only those two are taken out of it.
 
 A hub is stopped after every reading instead of being kept. A running hub holds well over a hundred megabytes and answers a repeated question from its own cache, so one kept between readings would cost memory and return a reading of unknown age. Starting one takes about two seconds.
 
@@ -239,7 +239,7 @@ A hub is started for a scan only when a conversation that can be read has change
 
 **The extension reads the token stored by Claude Code, uses it for one request, and discards it.** The request goes to `https://api.anthropic.com/api/oauth/usage`, the same endpoint used by the official Claude Code extension for usage data.
 
-**The plan name comes from a second request, made once per sign-in.** After the first successful reading the token also goes to `https://api.anthropic.com/api/oauth/profile`, which the official Claude Code extension reads for account details. The sign-in stores only an internal plan identifier, which can stay the same when a plan is renamed; the profile carries the name claude.ai shows. That answer also names the account holder and organization; only the plan name is taken out of it. The request is repeated when Claude Code renews its token, and a failed one leaves the plan as the sign-in states it.
+**The plan name and the email come from a second request, made once per sign-in.** After the first successful reading the token also goes to `https://api.anthropic.com/api/oauth/profile`, which the official Claude Code extension reads for account details. The sign-in stores only an internal plan identifier, which can stay the same when a plan is renamed; the profile carries the name claude.ai shows. That answer also names the account holder and organization; only the plan name and the email are taken out of it. The request is repeated when Claude Code renews its token, and a failed one leaves the plan as the sign-in states it and the email out.
 
 **The request identifies itself as the Claude Code CLI.** It carries the user agent `claude-cli/<version> (external, cli)` because the service returns banked limit resets, the free resets shown under Settings > Usage on claude.ai, only to that client at or above a minimum version. The version is a pinned published release, or the newest Claude Code installed on this machine when that is newer: the official extension's bundled CLI, or a release under `~/.local/share/claude/versions`. Resets are only read and counted, never redeemed. If the service stops listing them, the credits line drops the resets and every other reading stays the same. If it refuses that request outright, the extension repeats it once without the resets query and user agent, and keeps sending the plain request for the rest of the session once that one succeeds.
 
@@ -390,7 +390,7 @@ The shipped text leaves two things for code review to establish. The URL allowli
 It persists exactly three things, all through VS Code's own APIs:
 
 - Your settings, when you toggle a provider from the menu.
-- The last usage reading, so the other windows can show it — percentages, reset times, window lengths, the plan name, and for Codex the id of the account it belongs to.
+- The last usage reading, so the other windows can show it — percentages, reset times, window lengths, the plan name, the email the agent is signed in with, and for Codex the id of the account it belongs to.
 - One number per calendar day per provider, for the daily activity strip, kept for sixty days.
 
 No stored value contains a token, prompt, or file content. The extension has no telemetry, runtime dependency, custom credential path, or custom update mechanism. No prompt, source code, or file content is sent anywhere.

@@ -109,6 +109,7 @@ function parseSnapshot(value: unknown): UsageSnapshot | null {
         fetchedAt: new Date(fetchedAt),
         source,
         account: validLabel(value.account),
+        email: validLabel(value.email),
       };
 }
 
@@ -162,6 +163,7 @@ function serialize(entry: SharedEntry): Record<string, unknown> {
       fetchedAt: snapshot.fetchedAt.getTime(),
       source: snapshot.source,
       account: snapshot.account ?? null,
+      email: snapshot.email ?? null,
     },
   };
 }

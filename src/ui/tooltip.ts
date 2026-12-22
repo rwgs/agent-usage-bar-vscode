@@ -169,6 +169,15 @@ function dim(text: string): string {
   return text ? span(text, `color:${COLOR.dim};`) : "";
 }
 
+/**
+ * Text that shows `hidden` only while the pointer rests on it, so an email stays out of a tooltip
+ * open on a shared screen. The browser underlines a titled `abbr`, which marks it as hoverable.
+ */
+function revealing(text: string, hidden: string | null | undefined): string {
+  const shown = escapeHtml(text);
+  return hidden ? `<abbr title="${escapeHtml(hidden)}">${shown}</abbr>` : shown;
+}
+
 function scaled(markup: string): string {
   return `${"<small>".repeat(BAR_SCALE)}${markup}${"</small>".repeat(BAR_SCALE)}`;
 }
@@ -439,13 +448,12 @@ function footerBlock(
   failure: Failure | null,
   locale: string | undefined,
 ): string {
-  const source = lines(
-    dim(
-      wrapped(
-        `From ${SOURCE_TITLES[snapshot.source]} · ${timeWord(snapshot.source)} ${formatDate(snapshot.fetchedAt, locale)}${age ? ` · ${age}` : ""}`,
-      ),
-    ),
+  const from = `From ${SOURCE_TITLES[snapshot.source]}`;
+  const read = wrapped(
+    `· ${timeWord(snapshot.source)} ${formatDate(snapshot.fetchedAt, locale)}${age ? ` · ${age}` : ""}`,
+    from.length + 1,
   );
+  const source = lines(dim(`${revealing(from, snapshot.email)} ${read}`));
   if (!failure) {
     return source;
   }
