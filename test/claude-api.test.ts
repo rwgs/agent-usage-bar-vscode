@@ -348,7 +348,7 @@ afterEach(async () => {
   );
 });
 
-async function signedIn(expiresAt: number = Date.now() + 3_600_000) {
+async function signedIn(expiresAt: number | null = Date.now() + 3_600_000) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "agent-usage-bar-usage-"));
   signedInDirectories.push(directory);
   await fs.writeFile(
@@ -488,6 +488,22 @@ test("a reading carries the email of the profile, and nothing else that names th
 
   expect(result).toMatchObject({ status: "ok", snapshot: { email: "someone@example.com" } });
   expect(JSON.stringify(result)).not.toContain('"Someone"');
+});
+
+test("a sign-in without an expiry is never given the email of the one before it", async () => {
+  const other = { ...profile, account: { email: "other@example.com" } };
+  service(
+    answered(200, response),
+    answered(200, profile),
+    answered(200, response),
+    answered(200, other),
+  );
+  const state = { plainOnly: false };
+
+  await fetchClaudeUsage(await signedIn(null), PINNED_CLI_VERSION, state);
+  const second = await fetchClaudeUsage(await signedIn(null), PINNED_CLI_VERSION, state);
+
+  expect(second).toMatchObject({ status: "ok", snapshot: { email: "other@example.com" } });
 });
 
 test("a profile without an email leaves it out", () => {
