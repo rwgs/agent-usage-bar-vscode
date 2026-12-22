@@ -103,6 +103,11 @@ function parseCredits(
   };
 }
 
+/** An `account/read` reply. Only a ChatGPT sign-in has an email; an API key has none. */
+export function parseAccountEmail(value: unknown): string | null {
+  return isRecord(value) && isRecord(value.account) ? validLabel(value.account.email) : null;
+}
+
 export function parseRateLimitsResponse(value: unknown, fetchedAt: Date): UsageSnapshot | null {
   if (!isRecord(value) || !isRecord(value.rateLimits)) {
     return null;

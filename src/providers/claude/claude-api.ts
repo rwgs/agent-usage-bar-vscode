@@ -192,14 +192,24 @@ export function parseProfilePlan(value: unknown): string | null {
   return organization ? validLabel(organization.plan_display_name) : null;
 }
 
+export function parseProfileEmail(value: unknown): string | null {
+  const account = isRecord(value) && isRecord(value.account) ? value.account : null;
+  return account ? validLabel(account.email) : null;
+}
+
+interface Profile {
+  plan: string | null;
+  email: string | null;
+}
+
 export interface UsageRequestState {
   /** Set once the service has refused the reset request but answered the plain one. */
   plainOnly: boolean;
   /**
-   * The profile's plan name, asked once per sign-in. A sign-in is told apart by its expiry so the
-   * token itself is never kept.
+   * The profile's plan name and email, asked once per sign-in. A sign-in is told apart by its
+   * expiry so the token itself is never kept.
    */
-  profile?: { expiresAt: number | null; plan: string | null };
+  profile?: Profile & { expiresAt: number | null };
 }
 
 /**
@@ -286,30 +296,37 @@ export async function fetchClaudeUsage(
   if (!snapshot) {
     return unavailable("The usage response held no windows.");
   }
-  const plan = await profilePlan(request, credentials.expiresAt, state);
-  return { status: "ok", snapshot: plan ? { ...snapshot, plan } : snapshot };
+  const profile = await readProfile(request, credentials.expiresAt, state);
+  return {
+    status: "ok",
+    snapshot: {
+      ...snapshot,
+      plan: profile?.plan ?? snapshot.plan,
+      email: profile?.email ?? null,
+    },
+  };
 }
 
 /**
  * Asked only after a usage reading succeeds, so it never stands between the user and a reading. A
  * failed request is not remembered and is tried again on the next reading.
  */
-async function profilePlan(
+async function readProfile(
   request: AccountRequest,
   expiresAt: number | null,
   state: UsageRequestState,
-): Promise<string | null> {
+): Promise<Profile | null> {
   if (state.profile?.expiresAt === expiresAt) {
-    return state.profile.plan;
+    return state.profile;
   }
   try {
     const response = await request(PROFILE_URL);
     if (!response.ok) {
       return null;
     }
-    const plan = parseProfilePlan(await response.json());
-    state.profile = { expiresAt, plan };
-    return plan;
+    const body: unknown = await response.json();
+    state.profile = { expiresAt, plan: parseProfilePlan(body), email: parseProfileEmail(body) };
+    return state.profile;
   } catch {
     return null;
   }

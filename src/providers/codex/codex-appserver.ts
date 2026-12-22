@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { unavailable, UnstartedWindows, type ProviderResult } from "../../usage";
 import { isNotFound, isRecord, validMessage } from "../../validation";
 import { resolveCodexBinary } from "./codex-binary";
-import { parseRateLimitsResponse } from "./codex-rate-limits";
+import { parseAccountEmail, parseRateLimitsResponse } from "./codex-rate-limits";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const RESPAWN_COOLDOWN_MS = 30_000;
@@ -68,6 +68,8 @@ export class CodexAppServer {
   private disposed = false;
   /** Bumped by every teardown, so work started before one can tell that it was overtaken. */
   private generation = 0;
+  /** The signed-in email, asked once per process, which loads its credentials only at startup. */
+  private email: Promise<string | null> | null = null;
   private readonly pending = new Map<number, PendingRequest>();
   private readonly unstarted = new UnstartedWindows();
 
@@ -98,7 +100,8 @@ export class CodexAppServer {
       const result = await this.request("account/rateLimits/read");
       const snapshot = parseRateLimitsResponse(result, new Date());
       if (snapshot) {
-        return { status: "ok", snapshot: this.unstarted.withoutRollingResets(snapshot) };
+        const settled = this.unstarted.withoutRollingResets(snapshot);
+        return { status: "ok", snapshot: { ...settled, email: await this.accountEmail() } };
       }
       this.stop();
       return unavailable("Codex reported no usage windows. Sign in to Codex.");
@@ -148,6 +151,12 @@ export class CodexAppServer {
       this.stop();
       throw error;
     }
+  }
+
+  /** Asked only after a usage reading succeeds, and a failure leaves the email out of it. */
+  private accountEmail(): Promise<string | null> {
+    this.email ??= this.request("account/read").then(parseAccountEmail, () => null);
+    return this.email;
   }
 
   private ensureStarted(): Promise<void> {
@@ -283,6 +292,7 @@ export class CodexAppServer {
     this.pending.clear();
     this.buffer = "";
     this.ready = null;
+    this.email = null;
     const child = this.child;
     this.child = null;
     child?.removeAllListeners();

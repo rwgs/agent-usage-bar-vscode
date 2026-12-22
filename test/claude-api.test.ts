@@ -6,6 +6,7 @@ import {
   fetchClaudeUsage,
   parseClaudeUsageResponse,
   parseLimitResets,
+  parseProfileEmail,
   parseProfilePlan,
   parseRetryAfter,
   parseUsageLimits,
@@ -467,7 +468,10 @@ test.each([401, 429, 500])("an answer of %i costs no second request", async (sta
   expect(calls).toHaveLength(1);
 });
 
-const profile = { organization: { plan_display_name: "Ultra", rate_limit_tier: "max_20x" } };
+const profile = {
+  account: { email: "someone@example.com", full_name: "Someone" },
+  organization: { plan_display_name: "Ultra", rate_limit_tier: "max_20x" },
+};
 
 test("the plan is named by the account profile, which follows a rename", async () => {
   service(answered(200, response), answered(200, profile));
@@ -475,6 +479,21 @@ test("the plan is named by the account profile, which follows a rename", async (
   const result = await fetchClaudeUsage(await signedIn());
 
   expect(result).toMatchObject({ status: "ok", snapshot: { plan: "Ultra" } });
+});
+
+test("a reading carries the email of the profile, and nothing else that names the holder", async () => {
+  service(answered(200, response), answered(200, profile));
+
+  const result = await fetchClaudeUsage(await signedIn());
+
+  expect(result).toMatchObject({ status: "ok", snapshot: { email: "someone@example.com" } });
+  expect(JSON.stringify(result)).not.toContain('"Someone"');
+});
+
+test("a profile without an email leaves it out", () => {
+  expect(parseProfileEmail({ account: { email: 7 } })).toBeNull();
+  expect(parseProfileEmail({ account: null })).toBeNull();
+  expect(parseProfileEmail("someone@example.com")).toBeNull();
 });
 
 test("the profile is asked once per sign-in", async () => {
@@ -485,7 +504,10 @@ test("the profile is asked once per sign-in", async () => {
   await fetchClaudeUsage(sources, PINNED_CLI_VERSION, state);
   const second = await fetchClaudeUsage(sources, PINNED_CLI_VERSION, state);
 
-  expect(second).toMatchObject({ status: "ok", snapshot: { plan: "Ultra" } });
+  expect(second).toMatchObject({
+    status: "ok",
+    snapshot: { plan: "Ultra", email: "someone@example.com" },
+  });
   expect(calls.map((call) => call.url)).toEqual([RESETS_URL, PROFILE_URL, RESETS_URL]);
 
   await fetchClaudeUsage(await signedIn(Date.now() + 7_200_000), PINNED_CLI_VERSION, state);
@@ -511,7 +533,7 @@ test.each([
   const first = await fetchClaudeUsage(sources, PINNED_CLI_VERSION, state);
   await fetchClaudeUsage(sources, PINNED_CLI_VERSION, state);
 
-  expect(first).toMatchObject({ status: "ok", snapshot: { plan: "max" } });
+  expect(first).toMatchObject({ status: "ok", snapshot: { plan: "max", email: null } });
   expect(calls.map((call) => call.url)).toEqual([RESETS_URL, PROFILE_URL, RESETS_URL, PROFILE_URL]);
 });
 

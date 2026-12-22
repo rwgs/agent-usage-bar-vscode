@@ -28,6 +28,7 @@ function configure(overrides: Partial<ExtensionConfiguration> = {}): ExtensionCo
     claudeLabel: "",
     codexLabel: "",
     antigravityLabel: "",
+    antigravityStatusBarGroup: "",
     refreshIntervalSeconds: 300,
     showHistory: true,
     chatContext: "tooltip",
@@ -61,6 +62,9 @@ test("only source settings trigger a provider read", () => {
   );
   expect(configurationEffect(configure(), configure({ codexLabel: "CX" }))).toBe("redraw");
   expect(configurationEffect(configure(), configure({ antigravityLabel: "AG" }))).toBe("redraw");
+  expect(configurationEffect(configure(), configure({ antigravityStatusBarGroup: "Gemini" }))).toBe(
+    "redraw",
+  );
   expect(configurationEffect(configure(), configure({ locale: "de-DE" }))).toBe("redraw");
   expect(configurationEffect(configure(), configure({ refreshIntervalSeconds: 60 }))).toBe("none");
 });
@@ -121,6 +125,7 @@ test("an unset section is the manifest's defaults, whole", () => {
     codexLabel: "",
     claudeLabel: "",
     antigravityLabel: "",
+    antigravityStatusBarGroup: "",
     refreshIntervalSeconds: DEFAULT_REFRESH_INTERVAL_SECONDS,
     showHistory: true,
     chatContext: "tooltip",

@@ -32,6 +32,7 @@ const SETTINGS: ExtensionConfiguration = {
   codexLabel: "",
   claudeLabel: "",
   antigravityLabel: "",
+  antigravityStatusBarGroup: "",
   refreshIntervalSeconds: 300,
   showHistory: true,
   chatContext: "tooltip",

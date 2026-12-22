@@ -2,8 +2,8 @@ import * as path from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   AntigravityHub,
-  parsePlan,
   parseQuotaSummary,
+  parseUserStatus,
   type Hub,
   type HubProcess,
   type HubReply,
@@ -128,11 +128,14 @@ test("an answer with no usable bucket is no reading at all", () => {
   expect(parseQuotaSummary(group({ window: "5h" }), fetchedAt)).toBeNull();
 });
 
-test("only the plan name is taken out of the account answer", () => {
-  expect(parsePlan(USER_STATUS)).toBe("Pro");
-  expect(parsePlan({ userStatus: { planStatus: {} } })).toBeNull();
-  expect(parsePlan({ userStatus: { planStatus: { planInfo: { planName: 7 } } } })).toBeNull();
-  expect(parsePlan(null)).toBeNull();
+test("only the plan name and the email are taken out of the account answer", () => {
+  const nothing = { plan: null, email: null };
+  expect(parseUserStatus(USER_STATUS)).toEqual({ plan: "Pro", email: "someone@example.com" });
+  expect(parseUserStatus({ userStatus: { planStatus: {} } })).toEqual(nothing);
+  expect(
+    parseUserStatus({ userStatus: { email: 7, planStatus: { planInfo: { planName: 7 } } } }),
+  ).toEqual(nothing);
+  expect(parseUserStatus(null)).toEqual(nothing);
 });
 
 test("the CLI is looked for where Antigravity installs it", () => {
@@ -272,7 +275,7 @@ test("a hub that is still starting is asked again until it answers, then stopped
 
   await expect(reading).resolves.toMatchObject({
     status: "ok",
-    snapshot: { plan: "Pro", source: "antigravity-hub" },
+    snapshot: { plan: "Pro", email: "someone@example.com", source: "antigravity-hub" },
   });
   expect(world.calls).toEqual([
     "RetrieveUserQuotaSummary",
@@ -309,7 +312,7 @@ test("a plan that cannot be read does not cost the reading", async () => {
 
   await expect(world.hub.readUsage()).resolves.toMatchObject({
     status: "ok",
-    snapshot: { plan: null },
+    snapshot: { plan: null, email: null },
   });
 });
 

@@ -49,6 +49,21 @@ export interface UsageSnapshot {
   source: SnapshotSource;
   /** The account the reading belongs to, where the provider names it; a log is matched against it. */
   account?: string | null;
+  /** The email the agent is signed in with, for display only. Readings from disk carry none. */
+  email?: string | null;
+}
+
+/**
+ * How full the context of the newest chat in this window's folders was at its latest request, as
+ * the agent recorded it in its transcript. It belongs to one chat on this machine, not the account.
+ */
+export interface ChatContext {
+  /** When the agent recorded it. */
+  at: Date;
+  /** Tokens sent with the latest request, which is what the chat's context held then. */
+  tokens: number;
+  /** The context window, where the agent records it; Claude Code does not. */
+  windowTokens: number | null;
 }
 
 export interface ResetExpiry {

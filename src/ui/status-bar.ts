@@ -12,6 +12,7 @@ import {
   buildStatusText,
   formatAge,
   formatContext,
+  onlyScope,
   pickSeverity,
   type Severity,
 } from "./formatting";
@@ -114,8 +115,11 @@ export function renderStatusBarItem(
   const age = formatAge(snapshot.fetchedAt, STALE_AFTER_MS, now);
   // A literal codicon, never the provider's own text, so that text cannot alter the item.
   const blocked = snapshot.blocked ? "$(error) " : "";
+  const group = provider === "antigravity" ? configuration.antigravityStatusBarGroup : "";
+  // The chosen group alone decides the item's text and color; the tooltip still shows every group.
+  const shown = group ? onlyScope(snapshot, group) : snapshot;
   draw(item, {
-    text: `${mark} ${blocked}${buildStatusText(snapshot, configuration, now)}${age ? " $(history)" : ""}${chat}`,
+    text: `${mark} ${blocked}${buildStatusText(shown, configuration, now)}${age ? " $(history)" : ""}${chat}`,
     tooltip: buildTooltip(
       title(provider),
       hoverIcon,
@@ -127,7 +131,7 @@ export function renderStatusBarItem(
       history,
       context,
     ),
-    background: BACKGROUNDS[pickSeverity(snapshot, configuration, now)],
+    background: BACKGROUNDS[pickSeverity(shown, configuration, now)],
   });
 }
 

@@ -114,11 +114,19 @@ export function parseQuotaSummary(value: unknown, fetchedAt: Date): UsageSnapsho
     : { windows, plan: null, blocked: null, credits: null, fetchedAt, source: "antigravity-hub" };
 }
 
-/** The reply also contains the account holder's name and email; only the plan is read. */
-export function parsePlan(value: unknown): string | null {
-  const status = isRecord(value) && isRecord(value.userStatus) ? value.userStatus.planStatus : null;
-  const info = isRecord(status) ? status.planInfo : null;
-  return isRecord(info) ? validLabel(info.planName) : null;
+interface UserStatus {
+  plan: string | null;
+  email: string | null;
+}
+
+/** The reply also contains the account holder's name; only the plan and the email are read. */
+export function parseUserStatus(value: unknown): UserStatus {
+  const status = isRecord(value) && isRecord(value.userStatus) ? value.userStatus : {};
+  const info = isRecord(status.planStatus) ? status.planStatus.planInfo : null;
+  return {
+    plan: isRecord(info) ? validLabel(info.planName) : null,
+    email: validLabel(status.email),
+  };
 }
 
 /** Proto3 JSON omits `false`, so only an explicit `true` counts as signed in. */
@@ -299,7 +307,7 @@ export class AntigravityHub {
     const snapshot = reply.status === 200 ? parseQuotaSummary(reply.body, new Date()) : null;
     if (snapshot) {
       const settled = this.unstarted.withoutRollingResets(snapshot);
-      return { status: "ok", snapshot: { ...settled, plan: await this.plan(hub) } };
+      return { status: "ok", snapshot: { ...settled, ...(await this.userStatus(hub)) } };
     }
     if (!(await this.signedIn(hub))) {
       return unavailable("Antigravity is not signed in. Sign in to the CLI or extension.");
@@ -333,12 +341,12 @@ export class AntigravityHub {
     return null;
   }
 
-  private async plan(hub: Hub): Promise<string | null> {
+  private async userStatus(hub: Hub): Promise<UserStatus> {
     try {
       const reply = await hub.call("GetUserStatus");
-      return reply.status === 200 ? parsePlan(reply.body) : null;
+      return parseUserStatus(reply.status === 200 ? reply.body : null);
     } catch {
-      return null;
+      return parseUserStatus(null);
     }
   }
 
