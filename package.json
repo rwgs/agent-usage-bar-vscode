@@ -147,6 +147,713 @@
           "fontPath": "./assets/agent-usage-bar.woff",
           "fontCharacter": "\\E817"
         }
+      },
+      "agent-usage-bar-meter-zero": {
+        "description": "Status bar progress bar, 0%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E900"
+        }
+      },
+      "agent-usage-bar-meter-one": {
+        "description": "Status bar progress bar, 1%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E901"
+        }
+      },
+      "agent-usage-bar-meter-two": {
+        "description": "Status bar progress bar, 2%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E902"
+        }
+      },
+      "agent-usage-bar-meter-three": {
+        "description": "Status bar progress bar, 3%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E903"
+        }
+      },
+      "agent-usage-bar-meter-four": {
+        "description": "Status bar progress bar, 4%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E904"
+        }
+      },
+      "agent-usage-bar-meter-five": {
+        "description": "Status bar progress bar, 5%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E905"
+        }
+      },
+      "agent-usage-bar-meter-six": {
+        "description": "Status bar progress bar, 6%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E906"
+        }
+      },
+      "agent-usage-bar-meter-seven": {
+        "description": "Status bar progress bar, 7%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E907"
+        }
+      },
+      "agent-usage-bar-meter-eight": {
+        "description": "Status bar progress bar, 8%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E908"
+        }
+      },
+      "agent-usage-bar-meter-nine": {
+        "description": "Status bar progress bar, 9%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E909"
+        }
+      },
+      "agent-usage-bar-meter-one-zero": {
+        "description": "Status bar progress bar, 10%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E90A"
+        }
+      },
+      "agent-usage-bar-meter-one-one": {
+        "description": "Status bar progress bar, 11%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E90B"
+        }
+      },
+      "agent-usage-bar-meter-one-two": {
+        "description": "Status bar progress bar, 12%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E90C"
+        }
+      },
+      "agent-usage-bar-meter-one-three": {
+        "description": "Status bar progress bar, 13%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E90D"
+        }
+      },
+      "agent-usage-bar-meter-one-four": {
+        "description": "Status bar progress bar, 14%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E90E"
+        }
+      },
+      "agent-usage-bar-meter-one-five": {
+        "description": "Status bar progress bar, 15%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E90F"
+        }
+      },
+      "agent-usage-bar-meter-one-six": {
+        "description": "Status bar progress bar, 16%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E910"
+        }
+      },
+      "agent-usage-bar-meter-one-seven": {
+        "description": "Status bar progress bar, 17%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E911"
+        }
+      },
+      "agent-usage-bar-meter-one-eight": {
+        "description": "Status bar progress bar, 18%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E912"
+        }
+      },
+      "agent-usage-bar-meter-one-nine": {
+        "description": "Status bar progress bar, 19%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E913"
+        }
+      },
+      "agent-usage-bar-meter-two-zero": {
+        "description": "Status bar progress bar, 20%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E914"
+        }
+      },
+      "agent-usage-bar-meter-two-one": {
+        "description": "Status bar progress bar, 21%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E915"
+        }
+      },
+      "agent-usage-bar-meter-two-two": {
+        "description": "Status bar progress bar, 22%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E916"
+        }
+      },
+      "agent-usage-bar-meter-two-three": {
+        "description": "Status bar progress bar, 23%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E917"
+        }
+      },
+      "agent-usage-bar-meter-two-four": {
+        "description": "Status bar progress bar, 24%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E918"
+        }
+      },
+      "agent-usage-bar-meter-two-five": {
+        "description": "Status bar progress bar, 25%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E919"
+        }
+      },
+      "agent-usage-bar-meter-two-six": {
+        "description": "Status bar progress bar, 26%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E91A"
+        }
+      },
+      "agent-usage-bar-meter-two-seven": {
+        "description": "Status bar progress bar, 27%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E91B"
+        }
+      },
+      "agent-usage-bar-meter-two-eight": {
+        "description": "Status bar progress bar, 28%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E91C"
+        }
+      },
+      "agent-usage-bar-meter-two-nine": {
+        "description": "Status bar progress bar, 29%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E91D"
+        }
+      },
+      "agent-usage-bar-meter-three-zero": {
+        "description": "Status bar progress bar, 30%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E91E"
+        }
+      },
+      "agent-usage-bar-meter-three-one": {
+        "description": "Status bar progress bar, 31%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E91F"
+        }
+      },
+      "agent-usage-bar-meter-three-two": {
+        "description": "Status bar progress bar, 32%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E920"
+        }
+      },
+      "agent-usage-bar-meter-three-three": {
+        "description": "Status bar progress bar, 33%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E921"
+        }
+      },
+      "agent-usage-bar-meter-three-four": {
+        "description": "Status bar progress bar, 34%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E922"
+        }
+      },
+      "agent-usage-bar-meter-three-five": {
+        "description": "Status bar progress bar, 35%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E923"
+        }
+      },
+      "agent-usage-bar-meter-three-six": {
+        "description": "Status bar progress bar, 36%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E924"
+        }
+      },
+      "agent-usage-bar-meter-three-seven": {
+        "description": "Status bar progress bar, 37%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E925"
+        }
+      },
+      "agent-usage-bar-meter-three-eight": {
+        "description": "Status bar progress bar, 38%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E926"
+        }
+      },
+      "agent-usage-bar-meter-three-nine": {
+        "description": "Status bar progress bar, 39%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E927"
+        }
+      },
+      "agent-usage-bar-meter-four-zero": {
+        "description": "Status bar progress bar, 40%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E928"
+        }
+      },
+      "agent-usage-bar-meter-four-one": {
+        "description": "Status bar progress bar, 41%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E929"
+        }
+      },
+      "agent-usage-bar-meter-four-two": {
+        "description": "Status bar progress bar, 42%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E92A"
+        }
+      },
+      "agent-usage-bar-meter-four-three": {
+        "description": "Status bar progress bar, 43%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E92B"
+        }
+      },
+      "agent-usage-bar-meter-four-four": {
+        "description": "Status bar progress bar, 44%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E92C"
+        }
+      },
+      "agent-usage-bar-meter-four-five": {
+        "description": "Status bar progress bar, 45%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E92D"
+        }
+      },
+      "agent-usage-bar-meter-four-six": {
+        "description": "Status bar progress bar, 46%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E92E"
+        }
+      },
+      "agent-usage-bar-meter-four-seven": {
+        "description": "Status bar progress bar, 47%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E92F"
+        }
+      },
+      "agent-usage-bar-meter-four-eight": {
+        "description": "Status bar progress bar, 48%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E930"
+        }
+      },
+      "agent-usage-bar-meter-four-nine": {
+        "description": "Status bar progress bar, 49%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E931"
+        }
+      },
+      "agent-usage-bar-meter-five-zero": {
+        "description": "Status bar progress bar, 50%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E932"
+        }
+      },
+      "agent-usage-bar-meter-five-one": {
+        "description": "Status bar progress bar, 51%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E933"
+        }
+      },
+      "agent-usage-bar-meter-five-two": {
+        "description": "Status bar progress bar, 52%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E934"
+        }
+      },
+      "agent-usage-bar-meter-five-three": {
+        "description": "Status bar progress bar, 53%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E935"
+        }
+      },
+      "agent-usage-bar-meter-five-four": {
+        "description": "Status bar progress bar, 54%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E936"
+        }
+      },
+      "agent-usage-bar-meter-five-five": {
+        "description": "Status bar progress bar, 55%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E937"
+        }
+      },
+      "agent-usage-bar-meter-five-six": {
+        "description": "Status bar progress bar, 56%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E938"
+        }
+      },
+      "agent-usage-bar-meter-five-seven": {
+        "description": "Status bar progress bar, 57%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E939"
+        }
+      },
+      "agent-usage-bar-meter-five-eight": {
+        "description": "Status bar progress bar, 58%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E93A"
+        }
+      },
+      "agent-usage-bar-meter-five-nine": {
+        "description": "Status bar progress bar, 59%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E93B"
+        }
+      },
+      "agent-usage-bar-meter-six-zero": {
+        "description": "Status bar progress bar, 60%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E93C"
+        }
+      },
+      "agent-usage-bar-meter-six-one": {
+        "description": "Status bar progress bar, 61%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E93D"
+        }
+      },
+      "agent-usage-bar-meter-six-two": {
+        "description": "Status bar progress bar, 62%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E93E"
+        }
+      },
+      "agent-usage-bar-meter-six-three": {
+        "description": "Status bar progress bar, 63%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E93F"
+        }
+      },
+      "agent-usage-bar-meter-six-four": {
+        "description": "Status bar progress bar, 64%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E940"
+        }
+      },
+      "agent-usage-bar-meter-six-five": {
+        "description": "Status bar progress bar, 65%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E941"
+        }
+      },
+      "agent-usage-bar-meter-six-six": {
+        "description": "Status bar progress bar, 66%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E942"
+        }
+      },
+      "agent-usage-bar-meter-six-seven": {
+        "description": "Status bar progress bar, 67%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E943"
+        }
+      },
+      "agent-usage-bar-meter-six-eight": {
+        "description": "Status bar progress bar, 68%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E944"
+        }
+      },
+      "agent-usage-bar-meter-six-nine": {
+        "description": "Status bar progress bar, 69%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E945"
+        }
+      },
+      "agent-usage-bar-meter-seven-zero": {
+        "description": "Status bar progress bar, 70%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E946"
+        }
+      },
+      "agent-usage-bar-meter-seven-one": {
+        "description": "Status bar progress bar, 71%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E947"
+        }
+      },
+      "agent-usage-bar-meter-seven-two": {
+        "description": "Status bar progress bar, 72%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E948"
+        }
+      },
+      "agent-usage-bar-meter-seven-three": {
+        "description": "Status bar progress bar, 73%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E949"
+        }
+      },
+      "agent-usage-bar-meter-seven-four": {
+        "description": "Status bar progress bar, 74%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E94A"
+        }
+      },
+      "agent-usage-bar-meter-seven-five": {
+        "description": "Status bar progress bar, 75%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E94B"
+        }
+      },
+      "agent-usage-bar-meter-seven-six": {
+        "description": "Status bar progress bar, 76%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E94C"
+        }
+      },
+      "agent-usage-bar-meter-seven-seven": {
+        "description": "Status bar progress bar, 77%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E94D"
+        }
+      },
+      "agent-usage-bar-meter-seven-eight": {
+        "description": "Status bar progress bar, 78%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E94E"
+        }
+      },
+      "agent-usage-bar-meter-seven-nine": {
+        "description": "Status bar progress bar, 79%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E94F"
+        }
+      },
+      "agent-usage-bar-meter-eight-zero": {
+        "description": "Status bar progress bar, 80%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E950"
+        }
+      },
+      "agent-usage-bar-meter-eight-one": {
+        "description": "Status bar progress bar, 81%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E951"
+        }
+      },
+      "agent-usage-bar-meter-eight-two": {
+        "description": "Status bar progress bar, 82%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E952"
+        }
+      },
+      "agent-usage-bar-meter-eight-three": {
+        "description": "Status bar progress bar, 83%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E953"
+        }
+      },
+      "agent-usage-bar-meter-eight-four": {
+        "description": "Status bar progress bar, 84%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E954"
+        }
+      },
+      "agent-usage-bar-meter-eight-five": {
+        "description": "Status bar progress bar, 85%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E955"
+        }
+      },
+      "agent-usage-bar-meter-eight-six": {
+        "description": "Status bar progress bar, 86%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E956"
+        }
+      },
+      "agent-usage-bar-meter-eight-seven": {
+        "description": "Status bar progress bar, 87%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E957"
+        }
+      },
+      "agent-usage-bar-meter-eight-eight": {
+        "description": "Status bar progress bar, 88%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E958"
+        }
+      },
+      "agent-usage-bar-meter-eight-nine": {
+        "description": "Status bar progress bar, 89%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E959"
+        }
+      },
+      "agent-usage-bar-meter-nine-zero": {
+        "description": "Status bar progress bar, 90%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E95A"
+        }
+      },
+      "agent-usage-bar-meter-nine-one": {
+        "description": "Status bar progress bar, 91%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E95B"
+        }
+      },
+      "agent-usage-bar-meter-nine-two": {
+        "description": "Status bar progress bar, 92%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E95C"
+        }
+      },
+      "agent-usage-bar-meter-nine-three": {
+        "description": "Status bar progress bar, 93%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E95D"
+        }
+      },
+      "agent-usage-bar-meter-nine-four": {
+        "description": "Status bar progress bar, 94%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E95E"
+        }
+      },
+      "agent-usage-bar-meter-nine-five": {
+        "description": "Status bar progress bar, 95%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E95F"
+        }
+      },
+      "agent-usage-bar-meter-nine-six": {
+        "description": "Status bar progress bar, 96%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E960"
+        }
+      },
+      "agent-usage-bar-meter-nine-seven": {
+        "description": "Status bar progress bar, 97%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E961"
+        }
+      },
+      "agent-usage-bar-meter-nine-eight": {
+        "description": "Status bar progress bar, 98%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E962"
+        }
+      },
+      "agent-usage-bar-meter-nine-nine": {
+        "description": "Status bar progress bar, 99%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E963"
+        }
+      },
+      "agent-usage-bar-meter-one-zero-zero": {
+        "description": "Status bar progress bar, 100%",
+        "default": {
+          "fontPath": "./assets/agent-usage-bar.woff",
+          "fontCharacter": "\\E964"
+        }
       }
     },
     "commands": [
@@ -202,16 +909,22 @@
           "order": 2,
           "description": "Controls whether the status bar shows used or remaining percentages. Warning colors always use the percentage already used."
         },
+        "agentUsageBar.showProgressBar": {
+          "type": "boolean",
+          "default": false,
+          "order": 3,
+          "description": "Show each percentage in the status bar as a progress bar with the number inside it. The bar fills to the number shown, so with the remaining percentage it empties as usage grows."
+        },
         "agentUsageBar.showPace": {
           "type": "boolean",
           "default": true,
-          "order": 3,
+          "order": 4,
           "description": "Show where each window is heading, beside its reset time. The 5-hour window is forecast: when it runs out, or where it lands by the reset. The weekly window is only clocked. Its hours run through nights and days off, so forecasting it would mislead."
         },
         "agentUsageBar.showHistory": {
           "type": "boolean",
           "default": true,
-          "order": 4,
+          "order": 5,
           "markdownDescription": "Show a strip of the last thirty days of activity in the tooltip. Days are counted from what the agents already recorded on this machine, so work done outside VS Code is included: the session transcripts of Claude Code and Codex, and for Antigravity the token counts its own CLI reports for your conversations. Only recorded numbers and times are taken, and nothing is sent anywhere; see [Agent transcripts](https://github.com/ragentis/agent-usage-bar-vscode#agent-transcripts) and [Antigravity conversations](https://github.com/ragentis/agent-usage-bar-vscode#antigravity-conversations) for exactly what is taken."
         },
         "agentUsageBar.warningThreshold": {
@@ -219,7 +932,7 @@
           "default": 80,
           "minimum": 0,
           "maximum": 100,
-          "order": 5,
+          "order": 6,
           "description": "Used-percentage threshold for the warning background."
         },
         "agentUsageBar.errorThreshold": {
@@ -227,7 +940,7 @@
           "default": 95,
           "minimum": 0,
           "maximum": 100,
-          "order": 6,
+          "order": 7,
           "description": "Used-percentage threshold for the error background. This cannot be lower than the warning threshold."
         },
         "agentUsageBar.warnWhen": {
@@ -241,55 +954,55 @@
             "Warn only when usage reaches the warning threshold ahead of schedule."
           ],
           "default": "threshold",
-          "order": 7,
+          "order": 8,
           "markdownDescription": "Controls the yellow warning. Choose `overPace` to show it only when usage has reached the warning threshold ahead of schedule. For example, 80% used before 80% of the window has passed. The red error threshold always applies."
         },
         "agentUsageBar.claude.enabled": {
           "type": "boolean",
           "default": true,
-          "order": 8,
+          "order": 9,
           "markdownDescription": "Show Claude Code usage in the status bar while Claude Code is found on this machine. The sign-in token Claude Code already stores in `~/.claude/.credentials.json` is read and used for a single request to `api.anthropic.com` that asks for your account usage. The token is never stored, logged, refreshed, or sent anywhere else, and no prompts, code, or file contents leave your machine. On does not mean always visible: while Claude Code is not found, its item stays hidden, unless every provider is on and no agent is found at all."
         },
         "agentUsageBar.codex.enabled": {
           "type": "boolean",
           "default": true,
-          "order": 9,
+          "order": 10,
           "markdownDescription": "Show Codex usage in the status bar while Codex is found on this machine. Your local Codex CLI is asked for the limits it already knows for your account. Codex keeps its own sign-in, so this extension never reads or stores your Codex credentials. On does not mean always visible: while Codex is not found, its item stays hidden, unless every provider is on and no agent is found at all."
         },
         "agentUsageBar.antigravity.enabled": {
           "type": "boolean",
           "default": true,
-          "order": 10,
+          "order": 11,
           "markdownDescription": "Show Antigravity usage in the status bar while Antigravity is found on this machine. Your local Antigravity CLI (`agy`) is started for each reading and asked for the limits it already knows for your account. Antigravity keeps its own sign-in, so this extension never reads or stores your Google credentials. On does not mean always visible: while Antigravity is not found, its item stays hidden, unless every provider is on and no agent is found at all."
         },
         "agentUsageBar.claude.label": {
           "type": "string",
           "default": "",
-          "order": 11,
+          "order": 12,
           "markdownDescription": "Replace the Claude mark in the status bar with your own text. Leave empty for the icon. A codicon reference such as `$(sparkle)` also works."
         },
         "agentUsageBar.codex.label": {
           "type": "string",
           "default": "",
-          "order": 12,
+          "order": 13,
           "markdownDescription": "Replace the Codex mark in the status bar with your own text. Leave empty for the icon. A codicon reference such as `$(hubot)` also works."
         },
         "agentUsageBar.antigravity.label": {
           "type": "string",
           "default": "",
-          "order": 13,
+          "order": 14,
           "markdownDescription": "Replace the Antigravity mark in the status bar with your own text. Leave empty for the icon. A codicon reference such as `$(rocket)` also works."
         },
         "agentUsageBar.antigravity.statusBarGroup": {
           "type": "string",
           "default": "",
-          "order": 14,
+          "order": 15,
           "markdownDescription": "Show only this Antigravity model group in the status bar, such as `Gemini`. The tooltip still lists every group, and the other groups no longer color the item. Leave empty to show every group. A name no group carries shows every group."
         },
         "agentUsageBar.locale": {
           "type": "string",
           "default": "",
-          "order": 15,
+          "order": 16,
           "examples": [
             "en-GB",
             "de-DE",
@@ -302,21 +1015,21 @@
           "default": 300,
           "minimum": 60,
           "maximum": 3600,
-          "order": 16,
+          "order": 17,
           "description": "How often to re-read usage in the background, so this mainly covers usage spent on other machines or in other clients. Local agent activity also triggers a refresh, for Claude Code at most every five minutes, and no automatic read happens less than a minute after the last one. An interval below five minutes makes the Claude usage service more likely to refuse."
         },
         "agentUsageBar.claude.usageCacheFallback": {
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "order": 17,
+          "order": 18,
           "markdownDescription": "While the Claude usage service fails or refuses, show the last usage reading Claude Code itself saved in `~/.claude.json`, with its age. Only that entry and the signed-in account's id are read from the file. Claude Code saves it when its own usage view is opened, so it is often days old. Set it in your user settings; a workspace cannot set it. See [When the usage service fails](https://github.com/ragentis/agent-usage-bar-vscode#when-the-usage-service-fails)."
         },
         "agentUsageBar.claude.statusLineFile": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "order": 18,
+          "order": 19,
           "examples": [
             "~/.claude/agent-usage-bar/rate-limits.json"
           ],
@@ -326,7 +1039,7 @@
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "order": 19,
+          "order": 20,
           "markdownDescription": "While Codex cannot be asked for your limits, show the latest limits Codex itself recorded in its session logs under `~/.codex/sessions`, with their age. Only logs for the account Codex last reported are used, and only the recorded percentages, window lengths, reset times, and times are taken. Off while `#agentUsageBar.showHistory#` is off, which keeps every transcript closed. Set it in your user settings; a workspace cannot set it. See [When Codex cannot be read](https://github.com/ragentis/agent-usage-bar-vscode#when-codex-cannot-be-read)."
         },
         "agentUsageBar.chatContext": {
@@ -342,7 +1055,7 @@
             "Show it in the tooltip, and after the usage in the status bar, such as ctx 27%."
           ],
           "default": "tooltip",
-          "order": 20,
+          "order": 21,
           "markdownDescription": "Show how full the context of the newest Claude Code or Codex chat in this window's folders is. Codex records its context window, so its chat shows a percentage; Claude Code does not, so its chat shows tokens. Read from the same transcripts as the activity strip, and off while `#agentUsageBar.showHistory#` is off, which keeps every transcript closed. See [Chat context](https://github.com/ragentis/agent-usage-bar-vscode#chat-context)."
         }
       }

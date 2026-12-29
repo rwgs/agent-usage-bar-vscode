@@ -14,6 +14,7 @@ import type { ProviderId } from "../src/usage";
 const SETTINGS: ExtensionConfiguration = {
   displayMode: "compact",
   percentageMode: "used",
+  showProgressBar: false,
   locale: undefined,
   showPace: true,
   warningThreshold: 80,

@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { ExtensionConfiguration } from "../src/core/configuration";
 import {
+  buildSpokenText,
   buildStatusText,
   formatContext,
   formatMoment,
@@ -10,6 +12,7 @@ import {
   pickSeverity,
 } from "../src/ui/formatting";
 import type { UsageSnapshot } from "../src/usage";
+import { isRecord } from "../src/validation";
 
 const now = new Date("2026-08-01T10:00:00Z");
 const snapshot: UsageSnapshot = {
@@ -28,6 +31,7 @@ function configure(overrides: Partial<ExtensionConfiguration> = {}): ExtensionCo
   return {
     displayMode: "compact",
     percentageMode: "used",
+    showProgressBar: false,
     locale: undefined,
     showPace: true,
     warningThreshold: 80,
@@ -58,6 +62,95 @@ test("formats compact and full status bar text", () => {
   );
   expect(buildStatusText(snapshot, configure({ percentageMode: "remaining" }), now)).toBe(
     "5h 88% left (3h 12m)",
+  );
+});
+
+test("a progress bar takes the place of each percentage and fills to the number shown", () => {
+  const bars = configure({ showProgressBar: true });
+  expect(buildStatusText(snapshot, bars, now)).toBe("5h $(agent-usage-bar-meter-one-two) (3h 12m)");
+  expect(buildStatusText(snapshot, { ...bars, displayMode: "full" }, now)).toBe(
+    "5h $(agent-usage-bar-meter-one-two) (3h 12m) · 7d $(agent-usage-bar-meter-four-one) (2d 5h)",
+  );
+  expect(buildStatusText(snapshot, { ...bars, percentageMode: "remaining" }, now)).toBe(
+    "5h $(agent-usage-bar-meter-eight-eight) left (3h 12m)",
+  );
+});
+
+function field(value: unknown, key: string): unknown {
+  return isRecord(value) ? value[key] : null;
+}
+
+function fontGlyph(css: string | undefined): unknown {
+  const font = JSON.parse(readFileSync("assets/fontello-config.json", "utf8")) as unknown;
+  const glyphs = field(font, "glyphs");
+  return (Array.isArray(glyphs) ? glyphs : []).find((glyph) => field(glyph, "css") === css);
+}
+
+function meterId(percent: number): string | undefined {
+  const reading = {
+    ...snapshot,
+    windows: [{ ...snapshot.windows[0]!, usedPercent: percent, resetsAt: null }],
+  };
+  const text = buildStatusText(reading, configure({ showProgressBar: true }), now);
+  return /^5h \$\(agent-usage-bar-(meter-[a-z-]+)\)$/.exec(text)?.[1];
+}
+
+const PERCENTAGES = Array.from({ length: 101 }, (_, percent) => percent);
+
+/** The ids are spelled here and in the font script, and a wrong one draws nothing or another bar. */
+test("every percentage draws the glyph the font script made for it", () => {
+  const manifest = JSON.parse(readFileSync("package.json", "utf8")) as unknown;
+  const icons = field(field(manifest, "contributes"), "icons");
+
+  for (const percent of PERCENTAGES) {
+    const id = meterId(percent);
+    const code = 0xe900 + percent;
+    expect(field(fontGlyph(id), "code")).toBe(code);
+    expect(field(icons, `agent-usage-bar-${id}`)).toMatchObject({
+      description: `Status bar progress bar, ${percent}%`,
+      default: { fontCharacter: `\\${code.toString(16).toUpperCase()}` },
+    });
+  }
+});
+
+/** With the edge of the fill running through its first digit, 30% read as 80%. */
+test("every bar is filled to its percentage, with the number clear of the edge", () => {
+  const pixel = 62.5;
+  const [left, right] = [pixel, 43 * pixel];
+
+  for (const percent of PERCENTAGES) {
+    const path = String(field(field(fontGlyph(meterId(percent)), "svg"), "path"));
+    // The frame, the hole in it, the fill, which 0% has none of, and then the number.
+    const outlines = path.split(/(?=M)/).map((outline) => {
+      const xs = [...outline.matchAll(/(-?[\d.]+) -?[\d.]+/g)].map(([, x]) => Number(x));
+      return { left: Math.min(...xs), right: Math.max(...xs) };
+    });
+    const fill = percent === 0 ? { left, right: left } : outlines[2]!;
+    const number = outlines.slice(percent === 0 ? 2 : 3);
+
+    expect(outlines[1]).toEqual({ left, right });
+    expect(fill.left).toBe(left);
+    expect((fill.right - left) / (right - left)).toBeCloseTo(percent / 100, 3);
+    const [from, to] = percent < 50 ? [fill.right, right] : [left, fill.right];
+    expect(Math.min(...number.map((figure) => figure.left))).toBeGreaterThanOrEqual(from + pixel);
+    expect(Math.max(...number.map((figure) => figure.right))).toBeLessThanOrEqual(to - pixel);
+  }
+});
+
+test("a screen reader is given the number a progress bar holds, and VS Code's label without one", () => {
+  const bars = configure({ showProgressBar: true });
+  const [first, ...rest] = grouped.windows;
+  const oneSpent = { ...grouped, windows: [{ ...first!, usedPercent: 100 }, ...rest] };
+
+  expect(buildSpokenText("Codex usage", snapshot, configure(), "12m ago", now)).toBeUndefined();
+  expect(buildSpokenText("Codex usage", snapshot, bars, null, now)).toBe(
+    "Codex usage: 5h 12% (3h 12m)",
+  );
+  expect(
+    buildSpokenText("Codex usage", { ...snapshot, blocked: "Spend limit" }, bars, "12m ago", now),
+  ).toBe("Codex usage: blocked, 5h 12% (3h 12m), 12m ago");
+  expect(buildSpokenText("Antigravity usage", oneSpent, bars, null, now)).toBe(
+    "Antigravity usage: 5h Claude and GPT 4% (3h 12m) · 5h Gemini used up 3h 12m",
   );
 });
 

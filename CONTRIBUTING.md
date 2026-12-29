@@ -188,6 +188,7 @@ Keep the pinned code points on re-import, because `contributes.icons` addresses 
 | `U+E811`–`U+E815` | Day, steps one – five     | tooltips         |
 | `U+E816`          | Weekly mark               | tooltips         |
 | `U+E817`          | Weekly mark, halo         | tooltips         |
+| `U+E900`–`U+E964` | Progress bar, 0% – 100%   | status bar       |
 
 **An icon id may contain only lowercase letters and hyphens.** That is not the rule the `icons` contribution point enforces: it accepts `[A-Za-z0-9]` segments, so an id carrying a digit registers cleanly and gets its CSS rule like any other. The Markdown renderer is stricter, and keeps a codicon class only when the whole attribute matches
 
@@ -209,13 +210,24 @@ Unlike the provider marks these are generated, because their point is a set of e
 npm run font
 ```
 
-That regenerates the bars in `assets/fontello-config.json`, posts the whole configuration to the Fontello API, writes the returned font to `assets/agent-usage-bar.woff`, and rewrites the day and mark icons in `package.json`. The provider marks pass through untouched, in the configuration and in the manifest. The script replaces only glyphs named `day-*` and `mark*`, and rebuilds the `-hover` variants from the marks without touching their manifest entries. It runs on demand, never as part of a build, and everything it writes is committed.
+That regenerates the bars in `assets/fontello-config.json`, posts the whole configuration to the Fontello API, writes the returned font to `assets/agent-usage-bar.woff`, and rewrites the day, mark and progress bar icons in `package.json`. The provider marks pass through untouched, in the configuration and in the manifest. The script replaces only glyphs named `day-*`, `mark*` and `meter-*`, and rebuilds the `-hover` variants from the marks without touching their manifest entries. It runs on demand, never as part of a build, and everything it writes is committed.
 
 Two tests keep the manifest and the asset together: one pins every `fontPath` to a file that exists, the other to a file [.vscodeignore](.vscodeignore) actually lets through. The second matters because that file denies everything and then allows what ships, by name: a font no allow line matches is dropped from the package silently, and the extension then installs with no glyphs at all rather than with one missing.
 
 The configuration is reproduced exactly on a re-run, glyph ids included, but the font is not: Fontello stamps each build, so the `.woff` differs by a few bytes even when nothing about the glyphs changed. A diff on that file with no configuration change beside it means nothing was edited.
 
 The numbers live at the top of [build-font.mjs](scripts/build-font.mjs). `ADVANCE` is the one to reach for first: thirty of it should come to the width the usage bars occupy, and that width is measured, not derived — the bars are 314 space cells shrunk by six `<small>` elements, the space ratio belongs to the theme's font, and `<small>` does not scale by an exact factor in this renderer, so the arithmetic drifts a few pixels over the row. Compare against a rendered tooltip. `HEIGHTS` must keep one entry per step plus the idle mark, and `HISTORY_LEVELS` in [history.ts](src/history/history.ts) must agree with it. A test pins the manifest against that count so a missing glyph fails the build rather than drawing a placeholder box. `MARK` and `HALO` place the weekly mark: its reach above and below the baseline is measured against the bar in a rendered tooltip, since the bar's height belongs to the theme's font and the hover aligns a codicon `middle`, which sets the glyph's baseline about a pixel under the text's.
+
+## Progress bars in the status bar
+
+With `showProgressBar` on, the status bar draws each percentage as one glyph from `U+E900`–`U+E964`. There is one glyph per whole percentage, because a status bar item takes only text and icons in one text color. The number is part of the glyph. Over the fill, the digits are holes that show the background of the item.
+
+- The ids spell the digits, as in `agent-usage-bar-meter-four-one` for 41%. `build-font.mjs` and `formatting.ts` both spell them, and a test compares the two for every percentage.
+- The number is centred in the larger part of the bar, the filled or the empty one. An edge that runs through a digit changes how it reads: 30% looked like 80%.
+- The digits in `FIGURES` are drawn by hand, because the README promises that the font holds no third-party font files.
+- An item with progress bars sets its own label for screen readers, because VS Code would read the icon id in place of the number.
+
+`npm run font` generates these glyphs with the day bars. Look at a change of them at a display scale of 100% too, because the digits are only eight pixels high there.
 
 ## Releasing
 

@@ -9,6 +9,7 @@ import {
   type ProviderView,
 } from "../usage";
 import {
+  buildSpokenText,
   buildStatusText,
   formatAge,
   formatContext,
@@ -77,6 +78,7 @@ export function showLoading(
     text: `${prefix(provider, configuration)} $(loading~spin)`,
     tooltip: buildMessageTooltip(title(provider), PROVIDERS[provider].hoverIcon, "Reading usage…"),
     background: undefined,
+    spoken: undefined,
   });
 }
 
@@ -109,6 +111,7 @@ export function renderStatusBarItem(
         configuration,
       ),
       background: undefined,
+      spoken: undefined,
     });
     return;
   }
@@ -118,6 +121,7 @@ export function renderStatusBarItem(
   const group = provider === "antigravity" ? configuration.antigravityStatusBarGroup : "";
   // The chosen group alone decides the item's text and color; the tooltip still shows every group.
   const shown = group ? onlyScope(snapshot, group) : snapshot;
+  const spoken = buildSpokenText(title(provider), shown, configuration, age, now);
   draw(item, {
     text: `${mark} ${blocked}${buildStatusText(shown, configuration, now)}${age ? " $(history)" : ""}${chat}`,
     tooltip: buildTooltip(
@@ -132,6 +136,7 @@ export function renderStatusBarItem(
       context,
     ),
     background: BACKGROUNDS[pickSeverity(shown, configuration, now)],
+    spoken: spoken && `${spoken}${chat}`,
   });
 }
 
@@ -139,6 +144,8 @@ interface Drawn {
   text: string;
   tooltip: string;
   background: vscode.ThemeColor | undefined;
+  /** Replaces the label VS Code derives for a screen reader. Undefined keeps that label. */
+  spoken: string | undefined;
 }
 
 const drawn = new WeakMap<vscode.StatusBarItem, Drawn>();
@@ -153,7 +160,8 @@ function draw(item: vscode.StatusBarItem, next: Drawn): void {
     previous &&
     previous.text === next.text &&
     previous.tooltip === next.tooltip &&
-    previous.background === next.background
+    previous.background === next.background &&
+    previous.spoken === next.spoken
   ) {
     return;
   }
@@ -161,6 +169,7 @@ function draw(item: vscode.StatusBarItem, next: Drawn): void {
   item.text = next.text;
   item.tooltip = markdown(next.tooltip);
   item.backgroundColor = next.background;
+  item.accessibilityInformation = next.spoken === undefined ? undefined : { label: next.spoken };
   item.show();
 }
 
