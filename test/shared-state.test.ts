@@ -198,6 +198,8 @@ test("the refusal count crosses with the wait and is dropped by a publication wi
     refusals: 3,
   });
   expect(shared.read("claude")?.refusals).toBe(3);
+  const refusedAt = shared.read("claude")?.refusedAt;
+  expect(refusedAt).toEqual(expect.any(Number));
 
   await shared.claim("claude", "xyz");
   expect(shared.read("claude")?.refusals).toBe(3);
@@ -208,6 +210,8 @@ test("the refusal count crosses with the wait and is dropped by a publication wi
     retryAt: null,
   });
   expect(shared.read("claude")?.refusals).toBe(0);
+  // The time of the last refusal outlives the success, so every window stays cautious near a limit.
+  expect(shared.read("claude")?.refusedAt).toBe(refusedAt);
 });
 
 test("nothing a window of another version wrote is taken on trust", () => {
@@ -279,6 +283,7 @@ test("a v1 entry written by another window reads back as the reading it names", 
     retryAt: null,
     // An entry written before the back-off counted refusals starts the count from nothing.
     refusals: 0,
+    refusedAt: null,
     view: {
       message: null,
       verbatim: false,

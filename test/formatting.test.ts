@@ -48,6 +48,7 @@ function configure(overrides: Partial<ExtensionConfiguration> = {}): ExtensionCo
     showHistory: true,
     chatContext: "tooltip",
     claudeStatusLineFile: "",
+    claudeAdaptiveRefresh: true,
     claudeUsageCacheFallback: true,
     codexSessionLogFallback: true,
     theme: "dark",

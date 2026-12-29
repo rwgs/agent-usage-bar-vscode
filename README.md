@@ -151,6 +151,7 @@ Run **Agent Usage Bar: Open settings**, or click any status bar item and pick **
 | `agentUsageBar.antigravity.statusBarGroup` | `""` | Show only this model group, such as `Gemini`, in the status bar, without its name; the tooltip still lists every group. Empty shows every group. |
 | `agentUsageBar.locale` | `""` | Language tag for dates and times; empty follows VS Code. |
 | `agentUsageBar.refreshIntervalSeconds` | `300` | Background refresh interval, clamped to 30–3600. |
+| `agentUsageBar.claude.adaptiveRefresh` | `true` | Ask for Claude Code usage more often near a limit and less often far from one; see [How often Claude Code usage is read](#how-often-claude-code-usage-is-read). |
 | `agentUsageBar.claude.usageCacheFallback` | `true` | While the Claude usage service fails, show the reading Claude Code saved; see [When the usage service fails](#when-the-usage-service-fails). |
 | `agentUsageBar.claude.statusLineFile` | `""` | A file a Claude Code status line script writes the limits to; empty is off. |
 | `agentUsageBar.codex.sessionLogFallback` | `true` | While Codex cannot be read, show the limits it last recorded in its session logs; see [When Codex cannot be read](#when-codex-cannot-be-read). |
@@ -392,7 +393,19 @@ Codex also sends an `account/rateLimits/updated` notification while its app serv
 
 Every automatic read has a minimum interval of one minute per provider, regardless of which trigger requested it. A long agent turn can write its transcript in several bursts, and those small updates do not justify a request each. A manual menu refresh bypasses this minimum.
 
-For Claude Code, local agent activity requests a reading at most every five minutes, because the Anthropic usage endpoint refuses a client that asks every minute, for up to an hour at a time. After a failed read that was not a refusal, such as an expired sign-in, the one-minute minimum applies, so a sign-in that Claude Code renews is picked up soon. A shorter `agentUsageBar.refreshIntervalSeconds` still reads that often, and makes a refusal more likely.
+#### How often Claude Code usage is read
+
+The Anthropic usage endpoint refuses a client that asks every minute, for up to an hour at a time. The pace of the reads therefore depends on the fullest limit in the last reading:
+
+| Fullest limit | While Claude Code is used on this machine | Otherwise       |
+| ------------- | ----------------------------------------- | --------------- |
+| Under 50%     | Every 9 minutes                           | Every 9 minutes |
+| 50% to 79%    | Every 5 minutes                           | Every 5 minutes |
+| 80% or more   | Every 3 minutes                           | Every 5 minutes |
+
+The last column is for the default `agentUsageBar.refreshIntervalSeconds`. Another value replaces its five minutes, and is multiplied by 1.8, up to an hour, under 50%. For six hours after a refusal, the three-minute pace is not used, because another refusal would hide the reading for an hour. Set `agentUsageBar.claude.adaptiveRefresh` to `false` to keep the pace of the middle row however much is used.
+
+After a failed read that was not a refusal, such as an expired sign-in, the one-minute minimum applies, so a sign-in that Claude Code renews is picked up soon. A shorter `agentUsageBar.refreshIntervalSeconds` still reads that often, and makes a refusal more likely.
 
 When the Anthropic usage endpoint refuses a read with a stated wait, that wait is honoured, by the manual refresh too. When it refuses without one, the extension waits a minute, then doubles the wait on each further refusal up to fifteen minutes, so a limit shared with other clients is not kept tripped by the retries themselves. Any answer that is not a refusal resets the wait, and windows share the count.
 

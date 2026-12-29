@@ -31,6 +31,7 @@ const SETTINGS: ExtensionConfiguration = {
   showHistory: true,
   chatContext: "tooltip",
   claudeStatusLineFile: "",
+  claudeAdaptiveRefresh: true,
   claudeUsageCacheFallback: true,
   codexSessionLogFallback: true,
   theme: "dark",
