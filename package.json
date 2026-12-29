@@ -298,7 +298,7 @@
           "minimum": 60,
           "maximum": 3600,
           "order": 16,
-          "description": "How often to re-read usage in the background, so this mainly covers usage spent on other machines or in other clients. Local agent activity also triggers a refresh, and no automatic read happens less than a minute after the last one."
+          "description": "How often to re-read usage in the background, so this mainly covers usage spent on other machines or in other clients. Local agent activity also triggers a refresh, for Claude Code at most every five minutes, and no automatic read happens less than a minute after the last one. An interval below five minutes makes the Claude usage service more likely to refuse."
         },
         "agentUsageBar.claude.usageCacheFallback": {
           "type": "boolean",

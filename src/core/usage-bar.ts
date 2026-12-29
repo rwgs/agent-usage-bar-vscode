@@ -11,6 +11,7 @@ import {
 } from "../usage";
 import {
   configurationEffect,
+  DEFAULT_REFRESH_INTERVAL_SECONDS,
   fallbackChanged,
   providerEnabled,
   type ExtensionConfiguration,
@@ -28,6 +29,11 @@ const HOLD_JITTER_MS = 2_000;
  */
 const REFUSAL_BASE_WAIT_MS = 60_000;
 const REFUSAL_MAX_WAIT_MS = 15 * 60_000;
+/**
+ * The Claude usage service refuses a client that asks every minute, for up to an hour at a time, so
+ * a long agent turn must not ask it more often than the default interval does.
+ */
+const CLAUDE_ACTIVITY_INTERVAL_SECONDS = DEFAULT_REFRESH_INTERVAL_SECONDS;
 
 export interface ProviderDisplay {
   render(
@@ -362,6 +368,20 @@ export class UsageBar {
     }
   }
 
+  /**
+   * After a failure that is not a refusal, activity may be Claude Code renewing the sign-in, so only
+   * the minimum interval applies.
+   */
+  private dueOnActivity(provider: Provider): boolean {
+    const shared = this.reads.latest(provider.id);
+    const failed = shared !== null && shared.view.message !== null && shared.retryAt === null;
+    return (
+      provider.id !== "claude" ||
+      failed ||
+      this.reads.overdue(shared, CLAUDE_ACTIVITY_INTERVAL_SECONDS)
+    );
+  }
+
   private stopIfIdle(provider: Provider): void {
     const { usedAt } = provider.state;
     if (provider.stop && usedAt !== null && Date.now() - usedAt > IDLE_STOP_MS) {
@@ -500,7 +520,9 @@ export class UsageBar {
       if (this.enabled(provider)) {
         provider.fallback?.watcher.start(() => void this.readDisk(provider));
         provider.watcher.start(() => {
-          void this.refresh({ only: provider.id });
+          if (this.dueOnActivity(provider)) {
+            void this.refresh({ only: provider.id });
+          }
           // The write that triggers a usage refresh also changes that day's history total.
           this.onActivity(provider.id);
         });

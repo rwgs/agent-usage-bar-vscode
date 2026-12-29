@@ -240,6 +240,59 @@ test("a refusal shorter than the floor costs the floor, not the whole interval",
   expect(window.last()?.message).toBeNull();
 });
 
+/** Reads during an hour in which the agent writes its transcript every twenty seconds. */
+async function readsInBusyHour(provider: ProviderId): Promise<number> {
+  const window = profile().window({ providers: [provider] });
+  window.bar.start();
+  const writes = setInterval(() => window.agentRan(), 20_000);
+  await vi.advanceTimersByTimeAsync(60 * 60_000);
+  clearInterval(writes);
+  window.bar.dispose();
+  return window.counts.read;
+}
+
+test("a busy Claude Code asks its usage service no more often than an idle one", async () => {
+  expect(await readsInBusyHour("claude")).toBeLessThanOrEqual(13);
+});
+
+test("Claude Code activity asks again after five minutes, however long the interval", async () => {
+  const window = profile().window({ settings: { refreshIntervalSeconds: 3_600 } });
+  window.bar.start();
+  await flush();
+
+  await vi.advanceTimersByTimeAsync(299_000);
+  window.agentRan();
+  await flush();
+  expect(window.counts.read).toBe(1);
+
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(window.counts.read).toBe(1);
+  window.agentRan();
+  await flush();
+  expect(window.counts.read).toBe(2);
+});
+
+test("a busy Codex, which is asked on this machine, is still read about every minute", async () => {
+  expect(await readsInBusyHour("codex")).toBeGreaterThan(40);
+});
+
+test("Claude Code running after a failed read is asked again after a minute, not an interval", async () => {
+  const window = profile().window();
+  window.answers(() => Promise.resolve({ status: "unavailable", message: "sign-in expired" }));
+  window.bar.start();
+  await flush();
+  expect(window.counts.read).toBe(1);
+
+  window.answers(() => Promise.resolve(ok(7)));
+  await vi.advanceTimersByTimeAsync(61_000);
+  expect(window.counts.read).toBe(1);
+  window.agentRan();
+  await flush();
+
+  expect(window.counts.read).toBe(2);
+  expect(window.last()?.message).toBeNull();
+});
+
 test("refusals that state no wait are retried after a minute, then twice as long each time", async () => {
   const window = profile().window();
   window.answers(() => Promise.resolve(refusedSilently()));
