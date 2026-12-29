@@ -121,6 +121,7 @@ Run **Agent Usage Bar: Open settings**, or click any status bar item and pick **
 | --- | --- | --- |
 | `agentUsageBar.displayMode` | `compact` | `compact` shows the shortest active window; `full` shows both. |
 | `agentUsageBar.percentageMode` | `used` | Show the percentage `used` or the percentage `remaining`. |
+| `agentUsageBar.showProgressBar` | `false` | Show each percentage in the status bar as a progress bar with the number inside it. |
 | `agentUsageBar.showPace` | `true` | Show where each window is heading. |
 | `agentUsageBar.showHistory` | `true` | Show the thirty-day activity strip in the tooltip. |
 | `agentUsageBar.warningThreshold` | `80` | Warning color threshold based on used percentage. |
@@ -140,6 +141,8 @@ Run **Agent Usage Bar: Open settings**, or click any status bar item and pick **
 | `agentUsageBar.codex.sessionLogFallback` | `true` | While Codex cannot be read, show the limits it last recorded in its session logs; see [When Codex cannot be read](#when-codex-cannot-be-read). |
 
 In `compact` mode, the item normally shows the shortest window. If a longer window triggers a warning or error color, it is shown instead so the highlighted state has a visible cause. A warning suppressed by `overPace` does not make the item switch windows.
+
+With `showProgressBar` on, the bar fills to the number shown. With `percentageMode` set to `remaining`, it therefore empties as usage grows. The bar has the text color of the item, because VS Code gives a status bar item one text color. The warning and error colors still fill the background of the item.
 
 When the locale setting is empty, dates and times follow VS Code's display language rather than the operating system's regional settings. For example, VS Code in English uses US-style dates even when the operating system uses another region. Set a language tag such as `en-GB`, `de-DE`, or `sr-Latn-RS` to choose the format explicitly. Add `-u-hc-h23` for a 24-hour clock or `-u-hc-h12` for a 12-hour clock, as in `en-US-u-hc-h23`. An unsupported tag is ignored.
 

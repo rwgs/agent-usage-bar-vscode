@@ -38,8 +38,35 @@ export function onlyScope(snapshot: UsageSnapshot, name: string): UsageSnapshot 
   return windows.length === 0 ? snapshot : { ...snapshot, windows };
 }
 
+function wholePercent(usedPercent: number, mode: PercentageMode): number {
+  return Math.round(mode === "remaining" ? 100 - usedPercent : usedPercent);
+}
+
 export function formatPercent(usedPercent: number, mode: PercentageMode): string {
-  return `${Math.round(mode === "remaining" ? 100 - usedPercent : usedPercent)}%`;
+  return `${wholePercent(usedPercent, mode)}%`;
+}
+
+/** An icon id may hold no digits; see "Provider marks" in CONTRIBUTING. */
+const DIGIT_NAMES = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+];
+
+/**
+ * The icon font has one bar per whole percentage, with the number in it, because a status item takes
+ * only text and icons. `scripts/build-font.mjs` spells the same ids.
+ */
+function formatBar(usedPercent: number, mode: PercentageMode): string {
+  const digits = String(wholePercent(usedPercent, mode)).split("");
+  return `$(agent-usage-bar-meter-${digits.map((digit) => DIGIT_NAMES[Number(digit)]).join("-")})`;
 }
 
 export function formatRemaining(resetsAt: Date | null, now = new Date()): string | null {
@@ -92,14 +119,15 @@ export function formatAge(fetchedAt: Date, staleAfterMs: number, now = new Date(
 
 function formatWindow(
   window: UsageWindow,
-  percentageMode: PercentageMode,
+  { percentageMode, showProgressBar }: ExtensionConfiguration,
   now = new Date(),
   named = true,
 ): string {
   const remaining = formatRemaining(window.resetsAt, now);
+  const percent = (showProgressBar ? formatBar : formatPercent)(window.usedPercent, percentageMode);
   const suffix = percentageMode === "remaining" ? " left" : "";
   const scope = named && window.label ? ` ${window.label}` : "";
-  return `${WINDOW_LABELS[window.kind]}${scope} ${formatPercent(window.usedPercent, percentageMode)}${suffix}${remaining ? ` (${remaining})` : ""}`;
+  return `${WINDOW_LABELS[window.kind]}${scope} ${percent}${suffix}${remaining ? ` (${remaining})` : ""}`;
 }
 
 /** A spent scope cannot change before it resets, so it shows only its reset countdown. */
@@ -199,12 +227,29 @@ export function buildStatusText(
   return (
     prefix +
     [
-      ...shown.map((window) =>
-        formatWindow(window, configuration.percentageMode, now, !uniform.has(window.kind)),
-      ),
+      ...shown.map((window) => formatWindow(window, configuration, now, !uniform.has(window.kind))),
       ...spent.map((window) => formatSpent(window, now)),
     ].join(" · ")
   );
+}
+
+/**
+ * What a screen reader says for an item with progress bars, because VS Code would read the id of
+ * each icon in place of its number. Undefined without bars, which leaves the label to VS Code.
+ */
+export function buildSpokenText(
+  title: string,
+  snapshot: UsageSnapshot,
+  configuration: ExtensionConfiguration,
+  age: string | null,
+  now = new Date(),
+): string | undefined {
+  if (!configuration.showProgressBar) {
+    return undefined;
+  }
+  const text = buildStatusText(snapshot, { ...configuration, showProgressBar: false }, now);
+  const blocked = snapshot.blocked ? "blocked, " : "";
+  return `${title}: ${blocked}${text.replaceAll("$(circle-slash)", "used up")}${age ? `, ${age}` : ""}`;
 }
 
 /**

@@ -20,6 +20,7 @@ const TICK_MS = 5_000;
 const SETTINGS: ExtensionConfiguration = {
   displayMode: "compact",
   percentageMode: "used",
+  showProgressBar: false,
   locale: undefined,
   showPace: true,
   warningThreshold: 80,

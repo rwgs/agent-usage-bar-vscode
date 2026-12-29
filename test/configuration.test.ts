@@ -17,6 +17,7 @@ function configure(overrides: Partial<ExtensionConfiguration> = {}): ExtensionCo
   return {
     displayMode: "compact",
     percentageMode: "used",
+    showProgressBar: false,
     locale: undefined,
     showPace: true,
     warningThreshold: 80,
@@ -44,6 +45,7 @@ test("only source settings trigger a provider read", () => {
   expect(configurationEffect(configure(), configure({ warningThreshold: 50 }))).toBe("redraw");
   expect(configurationEffect(configure(), configure({ displayMode: "full" }))).toBe("redraw");
   expect(configurationEffect(configure(), configure({ showPace: false }))).toBe("redraw");
+  expect(configurationEffect(configure(), configure({ showProgressBar: true }))).toBe("redraw");
   expect(configurationEffect(configure(), configure({ warnWhen: "overPace" }))).toBe("redraw");
   expect(configurationEffect(configure(), configure({ claudeEnabled: true }))).toBe("refresh");
   expect(
@@ -92,6 +94,7 @@ test("the manifest states the same settings bounds the code enforces", () => {
     minimum: 0,
     maximum: 100,
   });
+  expect(property("showProgressBar")).toMatchObject({ default: stored().showProgressBar });
   expect(property("warnWhen")).toMatchObject({
     default: "threshold",
     enum: ["threshold", "overPace"],
@@ -113,6 +116,7 @@ test("an unset section is the manifest's defaults, whole", () => {
   expect(stored()).toEqual({
     displayMode: "compact",
     percentageMode: "used",
+    showProgressBar: false,
     locale: undefined,
     showPace: true,
     warningThreshold: DEFAULT_WARNING_THRESHOLD,

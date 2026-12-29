@@ -60,6 +60,7 @@ function configure(overrides: Partial<ExtensionConfiguration> = {}): ExtensionCo
   return {
     displayMode: "compact",
     percentageMode: "used",
+    showProgressBar: false,
     locale: undefined,
     showPace: true,
     warningThreshold: 80,

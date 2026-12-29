@@ -13,6 +13,7 @@ export type ThemeKind = "light" | "dark";
 export interface ExtensionConfiguration {
   displayMode: DisplayMode;
   percentageMode: PercentageMode;
+  showProgressBar: boolean;
   locale: string | undefined;
   showPace: boolean;
   warningThreshold: number;
@@ -105,6 +106,7 @@ export function resolveConfiguration(
   return {
     displayMode: read<DisplayMode>("displayMode", "compact"),
     percentageMode: read<PercentageMode>("percentageMode", "used"),
+    showProgressBar: read("showProgressBar", false),
     locale: locale(read("locale", "")),
     showPace: read("showPace", true),
     warningThreshold,
@@ -138,6 +140,7 @@ export function resolveConfiguration(
 const PRESENTATION_KEYS = [
   "displayMode",
   "percentageMode",
+  "showProgressBar",
   "locale",
   "showPace",
   "warningThreshold",

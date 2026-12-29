@@ -2,7 +2,14 @@ import * as vscode from "vscode";
 import { providerLabel, type ExtensionConfiguration } from "../core/configuration";
 import type { DailyTotals } from "../history/history";
 import { PROVIDER_NAMES, STALE_AFTER_MS, type ProviderId, type ProviderView } from "../usage";
-import { buildStatusText, formatAge, onlyScope, pickSeverity, type Severity } from "./formatting";
+import {
+  buildSpokenText,
+  buildStatusText,
+  formatAge,
+  onlyScope,
+  pickSeverity,
+  type Severity,
+} from "./formatting";
 import { buildMessageTooltip, buildTooltip } from "./tooltip";
 
 /**
@@ -64,6 +71,7 @@ export function showLoading(
     text: `${prefix(provider, configuration)} $(loading~spin)`,
     tooltip: buildMessageTooltip(title(provider), PROVIDERS[provider].hoverIcon, "Reading usage…"),
     background: undefined,
+    spoken: undefined,
   });
 }
 
@@ -83,6 +91,7 @@ export function renderStatusBarItem(
       text: `${mark} --`,
       tooltip: buildMessageTooltip(title(provider), hoverIcon, view.message ?? "No reading yet."),
       background: undefined,
+      spoken: undefined,
     });
     return;
   }
@@ -105,6 +114,7 @@ export function renderStatusBarItem(
       history,
     ),
     background: BACKGROUNDS[pickSeverity(shown, configuration, now)],
+    spoken: buildSpokenText(title(provider), shown, configuration, age, now),
   });
 }
 
@@ -112,6 +122,8 @@ interface Drawn {
   text: string;
   tooltip: string;
   background: vscode.ThemeColor | undefined;
+  /** Replaces the label VS Code derives for a screen reader. Undefined keeps that label. */
+  spoken: string | undefined;
 }
 
 const drawn = new WeakMap<vscode.StatusBarItem, Drawn>();
@@ -126,7 +138,8 @@ function draw(item: vscode.StatusBarItem, next: Drawn): void {
     previous &&
     previous.text === next.text &&
     previous.tooltip === next.tooltip &&
-    previous.background === next.background
+    previous.background === next.background &&
+    previous.spoken === next.spoken
   ) {
     return;
   }
@@ -134,6 +147,7 @@ function draw(item: vscode.StatusBarItem, next: Drawn): void {
   item.text = next.text;
   item.tooltip = markdown(next.tooltip);
   item.backgroundColor = next.background;
+  item.accessibilityInformation = next.spoken === undefined ? undefined : { label: next.spoken };
   item.show();
 }
 
