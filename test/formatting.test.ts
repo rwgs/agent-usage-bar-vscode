@@ -111,6 +111,10 @@ test("every percentage draws the glyph the font script made for it", () => {
   }
 });
 
+/** The outlines of each digit from 0 to 9: its shape and the holes in it. */
+const DIGIT_OUTLINES = [2, 1, 1, 1, 2, 1, 2, 1, 3, 2];
+const PERCENT_SIGN_OUTLINES = 5;
+
 /** With the edge of the fill running through its first digit, 30% read as 80%. */
 test("every bar is filled to its percentage, with the number clear of the edge", () => {
   const pixel = 62.5;
@@ -125,7 +129,12 @@ test("every bar is filled to its percentage, with the number clear of the edge",
     });
     const fill = percent === 0 ? { left, right: left } : outlines[2]!;
     const number = outlines.slice(percent === 0 ? 2 : 3);
+    const digits = String(percent).split("").map(Number);
 
+    // Without this, a glyph that lost its number would pass the checks below.
+    expect(number).toHaveLength(
+      digits.reduce((sum, digit) => sum + DIGIT_OUTLINES[digit]!, PERCENT_SIGN_OUTLINES),
+    );
     expect(outlines[1]).toEqual({ left, right });
     expect(fill.left).toBe(left);
     expect((fill.right - left) / (right - left)).toBeCloseTo(percent / 100, 3);
