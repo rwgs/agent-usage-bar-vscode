@@ -6,8 +6,9 @@ import { readFileSync } from "node:fs";
 // release, a new build lands in the same folder, and a window that reloads keeps drawing with the
 // old icon font from there: icons that are new in the font stay blank.
 //
-// The version is a prerelease of the next patch, numbered by the commits it holds. It ranks above the
-// last release and below the next one. Only the packaged manifest gets it, because the version in
+// The version is a prerelease of the next patch. The number of commits orders the builds of a branch,
+// and the commit id tells apart two commits with the same count. It ranks above the last release and
+// below the next one. Only the packaged manifest gets it, because the version in
 // package.json changes only through the release pull request.
 
 if (execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim()) {
@@ -16,7 +17,8 @@ if (execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim())
 const manifest = JSON.parse(readFileSync("package.json", "utf8"));
 const [major, minor, patch] = manifest.version.split(".").map(Number);
 const commits = execFileSync("git", ["rev-list", "--count", "HEAD"], { encoding: "utf8" }).trim();
-const version = `${major}.${minor}.${patch + 1}-custom.${commits}`;
+const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
+const version = `${major}.${minor}.${patch + 1}-custom.${commits}.g${commit}`;
 
 execFileSync(
   process.execPath,

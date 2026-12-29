@@ -124,7 +124,7 @@ All source and test files are also checked by `tsc --strict`. One `tsconfig.json
 | `verify` | The local gate: type check, lint, format check, tests. |
 | `vscode:prepublish` | Bundle and audit. `vsce` runs this automatically during packaging. |
 | `package:local` | Cleans, then packages a `.vsix` through `vsce`. |
-| `package:custom` | Cleans, then packages the commit under a version of its own, such as `0.5.5-custom.99`. |
+| `package:custom` | Cleans, then packages the commit under a version of its own, such as `0.5.5-custom.99.g1a2b3c4`. |
 | `prepare` | Points `core.hooksPath` at `.githooks`. `npm install` runs this itself. |
 
 The build writes two untracked files. `dist/extension.js` is the shipped extension. `dist/meta.json` lists every input included in the bundle so `audit:bundle` can inspect it.
@@ -234,7 +234,7 @@ With `showProgressBar` on, the status bar draws each percentage as one glyph fro
 
 A build that a fork hands out is packaged with `npm run package:custom`, never with `package:local`. VS Code names the folder of an installed extension after its version. A build with the version of the last release therefore replaces files in place, and a window that reloads keeps the old icon font: icons that are new in the font stay blank until the next reload or restart. A version of its own gives each build its own folder.
 
-The version is a prerelease of the next patch, numbered by the commits the build holds. It ranks above the last release and below the next one. The script writes it only into the packaged manifest, because the version in `package.json` changes only through the release pull request. The script refuses uncommitted changes, because the version names a commit.
+The version is a prerelease of the next patch. The number of commits orders the builds of a branch, and the commit id tells apart two commits with the same count. The version ranks above the last release and below the next one. The script writes it only into the packaged manifest, because the version in `package.json` changes only through the release pull request. The script refuses uncommitted changes, because the version names a commit.
 
 Before a custom build is handed out, install it over the previous one, reload the window once and look at the status bar. A fresh profile does not show a stale font.
 
