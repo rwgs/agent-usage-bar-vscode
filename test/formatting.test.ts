@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { ExtensionConfiguration } from "../src/core/configuration";
 import {
+  buildContextText,
   buildSpokenText,
   buildStatusText,
-  formatContext,
   formatMoment,
   formatPlan,
   formatRemaining,
@@ -146,21 +146,39 @@ test("every bar is filled to its percentage, with the number clear of the edge",
   }
 });
 
+const chat = { at: now, tokens: 226_716, windowTokens: 828_400 };
+
 test("a screen reader is given the number a progress bar holds, and VS Code's label without one", () => {
   const bars = configure({ showProgressBar: true });
   const [first, ...rest] = grouped.windows;
   const oneSpent = { ...grouped, windows: [{ ...first!, usedPercent: 100 }, ...rest] };
+  const blocked = { ...snapshot, blocked: "Spend limit" };
 
-  expect(buildSpokenText("Codex usage", snapshot, configure(), "12m ago", now)).toBeUndefined();
-  expect(buildSpokenText("Codex usage", snapshot, bars, null, now)).toBe(
+  expect(buildSpokenText("Codex usage", snapshot, bars, null, null, now)).toBe(
     "Codex usage: 5h 12% (3h 12m)",
   );
-  expect(
-    buildSpokenText("Codex usage", { ...snapshot, blocked: "Spend limit" }, bars, "12m ago", now),
-  ).toBe("Codex usage: blocked, 5h 12% (3h 12m), 12m ago");
-  expect(buildSpokenText("Antigravity usage", oneSpent, bars, null, now)).toBe(
+  expect(buildSpokenText("Codex usage", blocked, bars, "12m ago", null, now)).toBe(
+    "Codex usage: blocked, 5h 12% (3h 12m), 12m ago",
+  );
+  expect(buildSpokenText("Antigravity usage", oneSpent, bars, null, null, now)).toBe(
     "Antigravity usage: 5h Claude and GPT 4% (3h 12m) · 5h Gemini used up 3h 12m",
   );
+});
+
+test("a screen reader is given the chat's context after the reading, or after why there is none", () => {
+  const bars = configure({ showProgressBar: true, chatContext: "statusBar" });
+
+  expect(buildSpokenText("Codex usage", snapshot, bars, "12m ago", chat, now)).toBe(
+    "Codex usage: 5h 12% (3h 12m), 12m ago · ctx 27%",
+  );
+  expect(buildSpokenText("Codex usage", "No reading yet.", bars, null, chat, now)).toBe(
+    "Codex usage: No reading yet. · ctx 27%",
+  );
+  const numbers = { ...bars, showProgressBar: false };
+  expect(buildSpokenText("Codex usage", snapshot, numbers, "12m ago", chat, now)).toBeUndefined();
+  expect(
+    buildSpokenText("Codex usage", "No reading yet.", numbers, null, chat, now),
+  ).toBeUndefined();
 });
 
 test("compact mode shows the window that triggers the warning color", () => {
@@ -325,11 +343,31 @@ test("a spent scope beside a whole window of its kind is still shown as a percen
 });
 
 test("a chat's context is a share of its window where one is recorded, and tokens otherwise", () => {
-  const chat = { at: now, tokens: 226_716, windowTokens: 828_400 };
-  expect(formatContext(chat, "used")).toBe("ctx 27%");
-  expect(formatContext(chat, "remaining")).toBe("ctx 73% left");
-  expect(formatContext({ ...chat, windowTokens: null }, "remaining")).toBe("ctx 227K");
-  expect(formatContext({ ...chat, tokens: 900_000 }, "used")).toBe("ctx 100%");
+  const shown = configure({ chatContext: "statusBar" });
+  const left = configure({ chatContext: "statusBar", percentageMode: "remaining" });
+
+  expect(buildContextText(chat, shown)).toBe(" · ctx 27%");
+  expect(buildContextText(chat, left)).toBe(" · ctx 73% left");
+  expect(buildContextText({ ...chat, windowTokens: null }, left)).toBe(" · ctx 227K");
+  expect(buildContextText({ ...chat, tokens: 900_000 }, shown)).toBe(" · ctx 100%");
+});
+
+test("a chat's context is a progress bar where it is a percentage", () => {
+  const bars = configure({ chatContext: "statusBar", showProgressBar: true });
+
+  expect(buildContextText(chat, bars)).toBe(" · ctx $(agent-usage-bar-meter-two-seven)");
+  expect(buildContextText(chat, { ...bars, percentageMode: "remaining" })).toBe(
+    " · ctx $(agent-usage-bar-meter-seven-three) left",
+  );
+  expect(buildContextText({ ...chat, windowTokens: null }, bars)).toBe(" · ctx 227K");
+});
+
+test("a chat's context stays out of the status bar unless the settings put it there", () => {
+  expect(buildContextText(null, configure({ chatContext: "statusBar" }))).toBe("");
+  expect(buildContextText(chat, configure({ chatContext: "tooltip" }))).toBe("");
+  expect(buildContextText(chat, configure({ chatContext: "statusBar", showHistory: false }))).toBe(
+    "",
+  );
 });
 
 test("formats reset countdown boundaries", () => {

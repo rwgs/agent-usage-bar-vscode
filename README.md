@@ -158,7 +158,7 @@ Run **Agent Usage Bar: Open settings**, or click any status bar item and pick **
 
 In `compact` mode, the item normally shows the shortest window. If a longer window triggers a warning or error color, it is shown instead so the highlighted state has a visible cause. A warning suppressed by `overPace` does not make the item switch windows.
 
-With `showProgressBar` on, the bar fills to the number shown. With `percentageMode` set to `remaining`, it therefore empties as usage grows. The bar has the text color of the item, because VS Code gives a status bar item one text color. The warning and error colors still fill the background of the item.
+With `showProgressBar` on, the bar fills to the number shown. With `percentageMode` set to `remaining`, it therefore empties as usage grows. The chat context is drawn as a bar too where it is a percentage. A token count stays text. The bar has the text color of the item, because VS Code gives a status bar item one text color. The warning and error colors still fill the background of the item.
 
 When the locale setting is empty, dates and times follow VS Code's display language rather than the operating system's regional settings. For example, VS Code in English uses US-style dates even when the operating system uses another region. Set a language tag such as `en-GB`, `de-DE`, or `sr-Latn-RS` to choose the format explicitly. Add `-u-hc-h23` for a 24-hour clock or `-u-hc-h12` for a 12-hour clock, as in `en-US-u-hc-h23`. An unsupported tag is ignored.
 

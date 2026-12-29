@@ -129,27 +129,39 @@ export function contextPercent(context: ChatContext): number | null {
   return context.windowTokens ? Math.min(100, (context.tokens / context.windowTokens) * 100) : null;
 }
 
-/** The status item's context: the share of the window where it is known, otherwise the tokens. */
-export function formatContext(context: ChatContext, percentageMode: PercentageMode): string {
-  const percent = contextPercent(context);
-  if (percent === null) {
-    return `ctx ${formatCount(context.tokens)}`;
+/** A percentage as the status bar shows it: a number or a bar, of what is used or what is left. */
+function formatShare(
+  usedPercent: number,
+  { percentageMode, showProgressBar }: ExtensionConfiguration,
+): string {
+  const percent = (showProgressBar ? formatBar : formatPercent)(usedPercent, percentageMode);
+  return `${percent}${percentageMode === "remaining" ? " left" : ""}`;
+}
+
+/**
+ * What the status text ends with for the chat's context: the share of the window where it is known,
+ * otherwise the tokens. Empty where the settings keep it out of the status bar.
+ */
+export function buildContextText(
+  context: ChatContext | null,
+  configuration: ExtensionConfiguration,
+): string {
+  if (!context || configuration.chatContext !== "statusBar" || !configuration.showHistory) {
+    return "";
   }
-  const suffix = percentageMode === "remaining" ? " left" : "";
-  return `ctx ${formatPercent(percent, percentageMode)}${suffix}`;
+  const percent = contextPercent(context);
+  return ` · ctx ${percent === null ? formatCount(context.tokens) : formatShare(percent, configuration)}`;
 }
 
 function formatWindow(
   window: UsageWindow,
-  { percentageMode, showProgressBar }: ExtensionConfiguration,
+  configuration: ExtensionConfiguration,
   now = new Date(),
   named = true,
 ): string {
   const remaining = formatRemaining(window.resetsAt, now);
-  const percent = (showProgressBar ? formatBar : formatPercent)(window.usedPercent, percentageMode);
-  const suffix = percentageMode === "remaining" ? " left" : "";
   const scope = named && window.label ? ` ${window.label}` : "";
-  return `${WINDOW_LABELS[window.kind]}${scope} ${percent}${suffix}${remaining ? ` (${remaining})` : ""}`;
+  return `${WINDOW_LABELS[window.kind]}${scope} ${formatShare(window.usedPercent, configuration)}${remaining ? ` (${remaining})` : ""}`;
 }
 
 /** A spent scope cannot change before it resets, so it shows only its reset countdown. */
@@ -258,20 +270,25 @@ export function buildStatusText(
 /**
  * What a screen reader says for an item with progress bars, because VS Code would read the id of
  * each icon in place of its number. Undefined without bars, which leaves the label to VS Code.
+ * `reading` is the snapshot, or the reason there is none.
  */
 export function buildSpokenText(
   title: string,
-  snapshot: UsageSnapshot,
+  reading: UsageSnapshot | string,
   configuration: ExtensionConfiguration,
   age: string | null,
+  context: ChatContext | null,
   now = new Date(),
 ): string | undefined {
   if (!configuration.showProgressBar) {
     return undefined;
   }
-  const text = buildStatusText(snapshot, { ...configuration, showProgressBar: false }, now);
-  const blocked = snapshot.blocked ? "blocked, " : "";
-  return `${title}: ${blocked}${text.replaceAll("$(circle-slash)", "used up")}${age ? `, ${age}` : ""}`;
+  const plain = { ...configuration, showProgressBar: false };
+  const text =
+    typeof reading === "string"
+      ? reading
+      : `${reading.blocked ? "blocked, " : ""}${buildStatusText(reading, plain, now).replaceAll("$(circle-slash)", "used up")}`;
+  return `${title}: ${text}${age ? `, ${age}` : ""}${buildContextText(context, plain)}`;
 }
 
 /**

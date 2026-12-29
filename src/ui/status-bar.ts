@@ -9,10 +9,10 @@ import {
   type ProviderView,
 } from "../usage";
 import {
+  buildContextText,
   buildSpokenText,
   buildStatusText,
   formatAge,
-  formatContext,
   onlyScope,
   pickSeverity,
   type Severity,
@@ -96,22 +96,14 @@ export function renderStatusBarItem(
   const { snapshot } = view;
   // The chat's context is local, so it is shown whether or not the account could be read. It goes
   // after the age mark, which belongs to the usage reading, not to the chat.
-  const chat =
-    context && configuration.chatContext === "statusBar" && configuration.showHistory
-      ? ` · ${formatContext(context, configuration.percentageMode)}`
-      : "";
+  const chat = buildContextText(context, configuration);
   if (!snapshot) {
+    const message = view.message ?? "No reading yet.";
     draw(item, {
       text: `${mark} --${chat}`,
-      tooltip: buildMessageTooltip(
-        title(provider),
-        hoverIcon,
-        view.message ?? "No reading yet.",
-        context,
-        configuration,
-      ),
+      tooltip: buildMessageTooltip(title(provider), hoverIcon, message, context, configuration),
       background: undefined,
-      spoken: undefined,
+      spoken: buildSpokenText(title(provider), message, configuration, null, context, now),
     });
     return;
   }
@@ -121,7 +113,6 @@ export function renderStatusBarItem(
   const group = provider === "antigravity" ? configuration.antigravityStatusBarGroup : "";
   // The chosen group alone decides the item's text and color; the tooltip still shows every group.
   const shown = group ? onlyScope(snapshot, group) : snapshot;
-  const spoken = buildSpokenText(title(provider), shown, configuration, age, now);
   draw(item, {
     text: `${mark} ${blocked}${buildStatusText(shown, configuration, now)}${age ? " $(history)" : ""}${chat}`,
     tooltip: buildTooltip(
@@ -136,7 +127,7 @@ export function renderStatusBarItem(
       context,
     ),
     background: BACKGROUNDS[pickSeverity(shown, configuration, now)],
-    spoken: spoken && `${spoken}${chat}`,
+    spoken: buildSpokenText(title(provider), shown, configuration, age, context, now),
   });
 }
 
