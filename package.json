@@ -303,7 +303,7 @@
           "minimum": 60,
           "maximum": 3600,
           "order": 16,
-          "description": "How often to re-read usage in the background, so this mainly covers usage spent on other machines or in other clients. Local agent activity also triggers a refresh, and no automatic read happens less than a minute after the last one."
+          "description": "How often to re-read usage in the background, so this mainly covers usage spent on other machines or in other clients. Local agent activity also triggers a refresh, for Claude Code at most every five minutes, and no automatic read happens less than a minute after the last one. An interval below five minutes makes the Claude usage service more likely to refuse."
         },
         "agentUsageBar.claude.usageCacheFallback": {
           "type": "boolean",
@@ -370,14 +370,14 @@
   "devDependencies": {
     "@types/node": "^20.19.43",
     "@types/vscode": "1.100.0",
-    "@vscode/vsce": "^4.0.0",
+    "@vscode/vsce": "^4.1.0",
     "esbuild": "^0.28.2",
-    "ovsx": "^1.3.0",
-    "oxfmt": "^0.74.0",
-    "oxlint": "^1.89.0",
+    "ovsx": "^1.4.0",
+    "oxfmt": "^0.78.0",
+    "oxlint": "^1.93.0",
     "oxlint-tsgolint": "^7.0.2004",
-    "rimraf": "^6.1.3",
+    "rimraf": "^6.1.4",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.0"
   }
 }

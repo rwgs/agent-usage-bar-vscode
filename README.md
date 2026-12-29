@@ -389,6 +389,8 @@ Codex also sends an `account/rateLimits/updated` notification while its app serv
 
 Every automatic read has a minimum interval of one minute per provider, regardless of which trigger requested it. A long agent turn can write its transcript in several bursts, and those small updates do not justify a request each. A manual menu refresh bypasses this minimum.
 
+For Claude Code, local agent activity requests a reading at most every five minutes, because the Anthropic usage endpoint refuses a client that asks every minute, for up to an hour at a time. After a failed read that was not a refusal, such as an expired sign-in, the one-minute minimum applies, so a sign-in that Claude Code renews is picked up soon. A shorter `agentUsageBar.refreshIntervalSeconds` still reads that often, and makes a refusal more likely.
+
 When the Anthropic usage endpoint refuses a read with a stated wait, that wait is honoured, by the manual refresh too. When it refuses without one, the extension waits a minute, then doubles the wait on each further refusal up to fifteen minutes, so a limit shared with other clients is not kept tripped by the retries themselves. Any answer that is not a refusal resets the wait, and windows share the count.
 
 ### What is stored, and what never leaves
