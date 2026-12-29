@@ -40,6 +40,8 @@ export interface SharedEntry {
   retryAt: Date | null;
   /** Consecutive refusals so far, so a later window continues the back-off instead of restarting it. */
   refusals: number;
+  /** The last refusal, kept after a later read succeeds. */
+  refusedAt: number | null;
   view: ProviderView;
 }
 
@@ -127,6 +129,7 @@ function parseEntry(value: unknown): SharedEntry | null {
     owner: validLabel(value.owner) ?? "",
     retryAt: retryAt === null ? null : new Date(retryAt),
     refusals: count(value.refusals),
+    refusedAt: validMillis(value.refusedAt),
     view: {
       snapshot: parseSnapshot(value.snapshot),
       message: validMessage(value.message),
@@ -144,6 +147,7 @@ function serialize(entry: SharedEntry): Record<string, unknown> {
     owner: entry.owner,
     retryAt: entry.retryAt?.getTime() ?? null,
     refusals: entry.refusals,
+    refusedAt: entry.refusedAt,
     message: entry.view.message,
     verbatim: entry.view.verbatim ?? false,
     absent: entry.view.absent ?? false,
@@ -191,6 +195,7 @@ export class SharedUsageState {
       publishedAt: Date.now(),
       ...update,
       refusals: update.refusals ?? 0,
+      ...(update.refusals ? { refusedAt: Date.now() } : {}),
     });
   }
 
@@ -209,6 +214,7 @@ export class SharedUsageState {
       owner: "",
       retryAt: null,
       refusals: 0,
+      refusedAt: null,
       view: { snapshot: null, message: null },
       ...this.read(provider),
       ...change,

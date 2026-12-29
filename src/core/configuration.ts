@@ -28,6 +28,8 @@ export interface ExtensionConfiguration {
   /** An Antigravity model group, as the tooltip names it; the status bar shows only it. Empty is all. */
   antigravityStatusBarGroup: string;
   refreshIntervalSeconds: number;
+  /** Paces Claude reads by how much of the limits is used; see `claudeIntervals`. */
+  claudeAdaptiveRefresh: boolean;
   showHistory: boolean;
   /** As the user typed it; `claude-fallback.ts` resolves it to a path. Empty is off. */
   claudeStatusLineFile: string;
@@ -130,6 +132,7 @@ export function resolveConfiguration(
       MAX_REFRESH_INTERVAL_SECONDS,
     ),
     showHistory: read("showHistory", true),
+    claudeAdaptiveRefresh: read("claude.adaptiveRefresh", true),
     claudeStatusLineFile: text(read("claude.statusLineFile", "")),
     claudeUsageCacheFallback: read("claude.usageCacheFallback", true),
     codexSessionLogFallback: read("codex.sessionLogFallback", true),

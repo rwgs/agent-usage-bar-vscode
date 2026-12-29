@@ -30,6 +30,7 @@ const SETTINGS: ExtensionConfiguration = {
   refreshIntervalSeconds: 300,
   showHistory: true,
   claudeStatusLineFile: "",
+  claudeAdaptiveRefresh: true,
   claudeUsageCacheFallback: true,
   codexSessionLogFallback: true,
   theme: "dark",

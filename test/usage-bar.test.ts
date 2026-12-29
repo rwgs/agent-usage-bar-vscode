@@ -5,6 +5,7 @@ import { SharedUsageState, type SharedStore } from "../src/core/shared-state";
 import { UsageBar, type FallbackPort, type ProviderPort } from "../src/core/usage-bar";
 import {
   MAX_RETRY_WAIT_MS,
+  STALE_AFTER_MS,
   type ProviderId,
   type ProviderResult,
   type ProviderView,
@@ -36,6 +37,7 @@ const SETTINGS: ExtensionConfiguration = {
   refreshIntervalSeconds: 300,
   showHistory: true,
   claudeStatusLineFile: "",
+  claudeAdaptiveRefresh: true,
   claudeUsageCacheFallback: true,
   codexSessionLogFallback: true,
   theme: "dark",
@@ -241,11 +243,19 @@ test("a refusal shorter than the floor costs the floor, not the whole interval",
   expect(window.last()?.message).toBeNull();
 });
 
-/** Reads during an hour in which the agent writes its transcript every twenty seconds. */
-async function readsInBusyHour(provider: ProviderId): Promise<number> {
-  const window = profile().window({ providers: [provider] });
+/** Reads during an hour, in which a busy agent writes its transcript every twenty seconds. */
+async function readsInHour(
+  provider: ProviderId,
+  answer: () => ProviderResult,
+  {
+    busy = true,
+    settings = {},
+  }: { busy?: boolean; settings?: Partial<ExtensionConfiguration> } = {},
+): Promise<number> {
+  const window = profile().window({ providers: [provider], settings });
+  window.answers(() => Promise.resolve(answer()));
   window.bar.start();
-  const writes = setInterval(() => window.agentRan(), 20_000);
+  const writes = setInterval(() => busy && window.agentRan(), 20_000);
   await vi.advanceTimersByTimeAsync(60 * 60_000);
   clearInterval(writes);
   window.bar.dispose();
@@ -253,11 +263,94 @@ async function readsInBusyHour(provider: ProviderId): Promise<number> {
 }
 
 test("a busy Claude Code asks its usage service no more often than an idle one", async () => {
-  expect(await readsInBusyHour("claude")).toBeLessThanOrEqual(13);
+  expect(await readsInHour("claude", () => ok(60))).toBeLessThanOrEqual(13);
+});
+
+test("Claude is asked less often far from a limit, and its reading never gets old enough to be marked", async () => {
+  const window = profile().window();
+  window.answers(() => Promise.resolve(ok(49)));
+  window.bar.start();
+  await flush();
+  const writes = setInterval(() => window.agentRan(), 20_000);
+
+  await vi.advanceTimersByTimeAsync(535_000);
+  expect(window.counts.read).toBe(1);
+  await vi.advanceTimersByTimeAsync(STALE_AFTER_MS - 535_000 - 1);
+  clearInterval(writes);
+  expect(window.counts.read).toBe(2);
+});
+
+test("near a limit Claude is asked every three minutes while it is used here, and no faster while idle", async () => {
+  const busy = await readsInHour("claude", () => ok(80));
+  expect(busy).toBeGreaterThanOrEqual(18);
+  expect(busy).toBeLessThanOrEqual(21);
+  expect(await readsInHour("claude", () => ok(80), { busy: false })).toBeLessThanOrEqual(13);
+});
+
+test("with the adaptive pace off, how much is used changes nothing", async () => {
+  const settings = { claudeAdaptiveRefresh: false };
+  const middle = await readsInHour("claude", () => ok(60), { settings });
+  expect(middle).toBeGreaterThanOrEqual(12);
+  expect(await readsInHour("claude", () => ok(10), { settings })).toBe(middle);
+  expect(await readsInHour("claude", () => ok(95), { settings })).toBe(middle);
+});
+
+test("a nearly full window that has since reset does not count as near a limit", async () => {
+  const reads = await readsInHour("claude", () => ({
+    status: "ok",
+    snapshot: {
+      ...snapshot(95),
+      windows: [
+        { kind: "session", usedPercent: 95, resetsAt: new Date(Date.now() - 1_000) },
+        { kind: "weekly", usedPercent: 60, resetsAt: null },
+      ],
+    },
+  }));
+  expect(reads).toBeLessThanOrEqual(13);
+});
+
+test("a long interval is never stretched past the longest one allowed", async () => {
+  const settings = { refreshIntervalSeconds: 3_600 };
+  expect(await readsInHour("claude", () => ok(10), { busy: false, settings })).toBe(2);
+});
+
+test("a refusal keeps the faster reads near a limit off for six hours", async () => {
+  const window = profile().window();
+  window.answers(() => Promise.resolve(refusedSilently()));
+  window.bar.start();
+  await flush();
+  window.answers(() => Promise.resolve(ok(90)));
+  const writes = setInterval(() => window.agentRan(), 20_000);
+  await vi.advanceTimersByTimeAsync(63_000);
+  expect(window.last()?.message).toBeNull();
+
+  let reads = window.counts.read;
+  await vi.advanceTimersByTimeAsync(60 * 60_000);
+  expect(window.counts.read - reads).toBeLessThanOrEqual(12);
+
+  await vi.advanceTimersByTimeAsync(5 * 60 * 60_000);
+  reads = window.counts.read;
+  await vi.advanceTimersByTimeAsync(60 * 60_000);
+  clearInterval(writes);
+  expect(window.counts.read - reads).toBeGreaterThanOrEqual(18);
+});
+
+test("a failed read is tried again at the usual interval, however little was used", async () => {
+  const window = profile().window();
+  window.answers(() => Promise.resolve(ok(10)));
+  window.bar.start();
+  await flush();
+  window.answers(() => Promise.resolve({ status: "unavailable", message: "no network" }));
+  await window.bar.refresh({ force: true });
+  expect(window.counts.read).toBe(2);
+
+  await vi.advanceTimersByTimeAsync(SETTINGS.refreshIntervalSeconds * 1_000);
+  expect(window.counts.read).toBe(3);
 });
 
 test("Claude Code activity asks again after five minutes, however long the interval", async () => {
   const window = profile().window({ settings: { refreshIntervalSeconds: 3_600 } });
+  window.answers(() => Promise.resolve(ok(60)));
   window.bar.start();
   await flush();
 
@@ -274,7 +367,7 @@ test("Claude Code activity asks again after five minutes, however long the inter
 });
 
 test("a busy Codex, which is asked on this machine, is still read about every minute", async () => {
-  expect(await readsInBusyHour("codex")).toBeGreaterThan(40);
+  expect(await readsInHour("codex", () => ok(10))).toBeGreaterThan(40);
 });
 
 test("Claude Code running after a failed read is asked again after a minute, not an interval", async () => {
@@ -341,7 +434,7 @@ test("an answer that is not a refusal starts the back-off over", async () => {
   await vi.advanceTimersByTimeAsync(123_000);
   expect(window.counts.read).toBe(3);
 
-  window.answers(() => Promise.resolve(ok(9)));
+  window.answers(() => Promise.resolve(ok(60)));
   await vi.advanceTimersByTimeAsync(243_000);
   expect(window.counts.read).toBe(4);
   expect(window.last()?.message).toBeNull();

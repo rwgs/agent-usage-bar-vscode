@@ -46,6 +46,7 @@ function configure(overrides: Partial<ExtensionConfiguration> = {}): ExtensionCo
     refreshIntervalSeconds: 300,
     showHistory: true,
     claudeStatusLineFile: "",
+    claudeAdaptiveRefresh: true,
     claudeUsageCacheFallback: true,
     codexSessionLogFallback: true,
     theme: "dark",

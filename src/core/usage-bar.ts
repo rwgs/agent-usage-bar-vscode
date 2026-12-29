@@ -13,6 +13,7 @@ import {
   configurationEffect,
   DEFAULT_REFRESH_INTERVAL_SECONDS,
   fallbackChanged,
+  MAX_REFRESH_INTERVAL_SECONDS,
   providerEnabled,
   type ExtensionConfiguration,
 } from "./configuration";
@@ -31,9 +32,19 @@ const REFUSAL_BASE_WAIT_MS = 60_000;
 const REFUSAL_MAX_WAIT_MS = 15 * 60_000;
 /**
  * The Claude usage service refuses a client that asks every minute, for up to an hour at a time, so
- * a long agent turn must not ask it more often than the default interval does.
+ * a long agent turn asks it no more often than the default interval does, except near a limit.
  */
 const CLAUDE_ACTIVITY_INTERVAL_SECONDS = DEFAULT_REFRESH_INTERVAL_SECONDS;
+/**
+ * Far from a limit, Claude is read less often, which makes room for the faster reads near one. The
+ * default interval becomes nine minutes, because a reading ten minutes old is marked as old.
+ */
+const FAR_FROM_LIMIT_PERCENT = 50;
+const FAR_FROM_LIMIT_FACTOR = 1.8;
+const NEAR_LIMIT_PERCENT = 80;
+const NEAR_LIMIT_ACTIVITY_INTERVAL_SECONDS = 180;
+/** A refusal hides the reading for an hour, so after one the faster reads near a limit stay off. */
+const REFUSAL_CAUTION_MS = 6 * 60 * 60_000;
 
 export interface ProviderDisplay {
   render(
@@ -357,7 +368,11 @@ export class UsageBar {
     for (const provider of this.providers) {
       if (this.enabled(provider)) {
         const shared = this.adopt(provider);
-        if (this.reads.overdue(shared, this.configuration.refreshIntervalSeconds)) {
+        const interval =
+          provider.id === "claude"
+            ? claudeIntervals(shared, this.configuration).background
+            : this.configuration.refreshIntervalSeconds;
+        if (this.reads.overdue(shared, interval)) {
           void this.refresh({ only: provider.id });
         }
         if (provider.state.view) {
@@ -378,7 +393,7 @@ export class UsageBar {
     return (
       provider.id !== "claude" ||
       failed ||
-      this.reads.overdue(shared, CLAUDE_ACTIVITY_INTERVAL_SECONDS)
+      this.reads.overdue(shared, claudeIntervals(shared, this.configuration).activity)
     );
   }
 
@@ -536,6 +551,40 @@ export class UsageBar {
 /** The last read failed and its agent is installed, so a reading from disk may stand in. */
 function failing(view: ProviderView | null): boolean {
   return view !== null && view.message !== null && view.absent !== true;
+}
+
+/**
+ * Seconds between Claude reads: `background` always, `activity` when Claude Code writes a
+ * transcript. Only `activity` gets shorter near a limit, because a weekly limit can stay nearly full
+ * for days, and without activity here the default interval is enough.
+ */
+function claudeIntervals(
+  shared: SharedEntry | null,
+  configuration: ExtensionConfiguration,
+): { background: number; activity: number } {
+  const background = configuration.refreshIntervalSeconds;
+  const activity = CLAUDE_ACTIVITY_INTERVAL_SECONDS;
+  const snapshot = shared?.view.snapshot;
+  if (!configuration.claudeAdaptiveRefresh || !snapshot || shared.view.message !== null) {
+    return { background, activity };
+  }
+  const now = Date.now();
+  const highest = Math.max(
+    0,
+    ...snapshot.windows
+      .filter(({ resetsAt }) => !resetsAt || resetsAt.getTime() > now)
+      .map(({ usedPercent }) => usedPercent),
+  );
+  if (highest < FAR_FROM_LIMIT_PERCENT) {
+    return {
+      background: Math.min(background * FAR_FROM_LIMIT_FACTOR, MAX_REFRESH_INTERVAL_SECONDS),
+      activity: activity * FAR_FROM_LIMIT_FACTOR,
+    };
+  }
+  const refusedLately = shared.refusedAt !== null && now - shared.refusedAt < REFUSAL_CAUTION_MS;
+  return highest >= NEAR_LIMIT_PERCENT && !refusedLately
+    ? { background, activity: NEAR_LIMIT_ACTIVITY_INTERVAL_SECONDS }
+    : { background, activity };
 }
 
 function refusalRetryAt(refusals: number): Date {
